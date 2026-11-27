@@ -286,7 +286,16 @@ export interface ModelStats {
   buildingCount?: number;
   // Set only when roads were on (0 means none printed)
   roadCount?: number;
+  // Set only when roads were on, from D2 on: whether the minor streets printed
+  minorRoads?: MinorRoadStatus;
 }
+
+/**
+ * Whether a model's roads include the minor streets: `included`, `tooCoarse`
+ * (the area is too wide) or `tooDense` (they would print as solid road
+ * color, so they were dropped).
+ */
+export type MinorRoadStatus = "included" | "tooCoarse" | "tooDense";
 
 /**
  * The base tray of a model (from P6 on): printed separately, no color. The

@@ -6,7 +6,8 @@ import { WorsensColorLimit } from "@/lib/printColors";
 import type { ProjectChanges, ProjectView } from "@/types/api";
 
 /**
- * OSM major roads on/off (printed as a flush color inlay). Turning roads on
+ * OSM roads on/off (printed as a color inlay 0.1 mm below the surface; minor
+ * streets only on small areas). Turning roads on
  * adds the road color to the print, so it cannot be saved when that goes
  * over the color limit. Mount with `key={roads-${project.updatedAt}}` so the
  * draft resets after a save (no effects needed).
@@ -59,7 +60,7 @@ export function RoadsForm({
         </button>
       </div>
       {tooManyColors && <p className="text-sm text-red-600">{T("roads.tooManyColors")}</p>}
-      <p className="text-sm text-zinc-500">{T("roads.colorHint")}</p>
+      <p className="text-sm text-zinc-500">{T("roads.hint")}</p>
     </form>
   );
 }

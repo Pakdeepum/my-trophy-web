@@ -78,6 +78,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built in D2 (minor roads):**
+- `RoadsForm` shows `roads.hint` (replaces `roads.colorHint`, whose text still said "flush"): roads sit 0.1 mm below the surface, and minor streets print only up to 5 / 7.5 / 10 km at 100 / 150 / 200 mm.
+- `GenerateSection` shows `generate.minorRoadsTooDense` when `stats.minorRoads` is `tooDense`.
+
 **Built in P6 (base):**
 - `ModelPreview` takes an optional `base: { url, pocketFloorMm }`. It loads `base.stl` with the parts and draws it at z = −`pocketFloorMm`, so the terrain bottom rests on the pocket floor. Without a base (models from before P6) it draws the preview-only plinth.
 - `GenerateSection` passes the base when `model.base` exists and `base.stl` is listed, and shows the base size (`generate.base`). The download buttons are unchanged; the base is inside the 3MF and the ZIP.
