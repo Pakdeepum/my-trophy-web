@@ -237,10 +237,13 @@ export type ModelFileRole = ModelPartRole | 'model' | 'parts';
 export type ModelFileFormat = 'stl' | '3mf' | 'zip';
 
 /**
- * One printable part of a model. Its STL is `<role>.stl`.
+ * One printable part of a model (one filament). Its STL is `<role>.stl`.
+ * `members` (from P5.3 on) lists every role printed in this part; `role` is
+ * the first of them.
  */
 export interface ModelPart {
   role: ModelPartRole;
+  members?: ModelPartRole[];
   color: string;
   triangleCount: number;
   volumeMm3: number;

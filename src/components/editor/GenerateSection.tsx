@@ -9,7 +9,7 @@ import { GenerateModel, GetModelFileUrl, ListModels } from '@/lib/apiClient';
 import { GetErrorWordingKey } from '@/lib/errorWording';
 import { FormatCount, FormatDateTime, FormatDecimal } from '@/lib/format';
 import { PartColor } from '@/lib/partColors';
-import type { ModelPartRole, ModelRecord, ProjectView } from '@/types/api';
+import type { ModelPartRole, ModelRecord, ProjectView, SlotPalette } from '@/types/api';
 
 // three.js needs the browser; load the preview on the client only (also code-splits it)
 const ModelPreview = dynamic(
@@ -20,6 +20,12 @@ const ModelPreview = dynamic(
 const terrainTilesAttributionUrl =
   'https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
 const osmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
+const worldCoverUrl = 'https://esa-worldcover.org/';
+
+/**
+ * Roles of the terrain color parts (from ESA WorldCover).
+ */
+const landCoverRoles: ModelPartRole[] = ['water', 'forest', 'green', 'urban', 'snow'];
 
 type ModelState =
   | { status: 'loading' }
@@ -27,10 +33,29 @@ type ModelState =
   | { status: 'ready'; model: ModelRecord | null };
 
 /**
- * Part roles of a model. Models from before P4 only have the body.
+ * A part as shown: its file role, every role it prints, and its color.
  */
-function ModelPartRoles(model: ModelRecord): ModelPartRole[] {
-  return model.parts ? model.parts.map((part) => part.role) : ['body'];
+interface ShownPart {
+  role: ModelPartRole;
+  members: ModelPartRole[];
+  color: string;
+}
+
+/**
+ * Parts of a model with the colors stored in the model. Models from before
+ * P4 only have the body (shown in the current terrain filament color); parts
+ * from before P5.3 have no members (each prints its own role).
+ */
+function ModelParts(model: ModelRecord, palette: SlotPalette): ShownPart[] {
+  if (!model.parts) {
+    return [{ role: 'body', members: ['body'], color: PartColor('body', palette) }];
+  }
+
+  return model.parts.map((part) => ({
+    role: part.role,
+    members: part.members ?? [part.role],
+    color: part.color,
+  }));
 }
 
 /**
@@ -43,6 +68,8 @@ function HasFile(model: ModelRecord, role: string, format: string): boolean {
 /**
  * Generate a model, show the latest one in 3D, and offer the downloads:
  * 3MF and STL ZIP (models from before P4 only have the body STL).
+ * Parts show the colors stored in the model; a part printed with one
+ * filament for several roles is named after all of them ("Water + Route").
  * Older models are kept; a hint shows when settings changed after the model.
  */
 export function GenerateSection({
@@ -110,10 +137,12 @@ export function GenerateSection({
 
   // A model is outdated when its settings hash differs from the project's current one
   const outdated = model !== null && model.configHash !== project.configHash;
-  const partRoles = model ? ModelPartRoles(model) : [];
-  const routeMissing = model?.parts !== undefined && !partRoles.includes('route');
+  const parts = model ? ModelParts(model, project.palette) : [];
+  const printedRoles = parts.flatMap((part) => part.members);
+  const routeMissing = model?.parts !== undefined && !printedRoles.includes('route');
   const buildingsMissing = model?.stats.buildingCount === 0;
-  const hasBuildings = partRoles.includes('buildings');
+  const hasBuildings = printedRoles.includes('buildings');
+  const hasLandCover = printedRoles.some((role) => landCoverRoles.includes(role));
   const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
 
   return (
@@ -210,13 +239,13 @@ export function GenerateSection({
             <div className="flex gap-1">
               <dt>{T('generate.parts')}:</dt>
               <dd className="flex flex-wrap gap-x-3">
-                {partRoles.map((role) => (
-                  <span key={role} className="flex items-center gap-1">
+                {parts.map((part) => (
+                  <span key={part.role} className="flex items-center gap-1">
                     <span
                       className="inline-block h-3 w-3 rounded-sm border border-zinc-400"
-                      style={{ backgroundColor: PartColor(role, project.palette) }}
+                      style={{ backgroundColor: part.color }}
                     />
-                    {T(`part.${role}`)}
+                    {part.members.map((member) => T(`part.${member}`)).join(' + ')}
                   </span>
                 ))}
               </dd>
@@ -263,10 +292,10 @@ export function GenerateSection({
             <p className="text-sm text-zinc-500">{T('preview.hint')}</p>
             <ModelPreview
               key={model.id}
-              parts={partRoles.map((role) => ({
-                role,
-                url: GetModelFileUrl(model.id, role, 'stl'),
-                color: PartColor(role, project.palette),
+              parts={parts.map((part) => ({
+                role: part.role,
+                url: GetModelFileUrl(model.id, part.role, 'stl'),
+                color: part.color,
               }))}
               baseColor={project.palette.base.hex}
               sizeMm={model.stats.sizeMm}
@@ -280,6 +309,11 @@ export function GenerateSection({
         <a href={terrainTilesAttributionUrl} target="_blank" rel="noreferrer" className="hover:underline">
           {T('attribution.terrainTiles')}
         </a>
+        {hasLandCover && (
+          <a href={worldCoverUrl} target="_blank" rel="noreferrer" className="hover:underline">
+            {T('attribution.worldCover')}
+          </a>
+        )}
         {hasBuildings && (
           <a href={osmCopyrightUrl} target="_blank" rel="noreferrer" className="hover:underline">
             {T('attribution.osmBuildings')}
