@@ -23,7 +23,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 | `/projects/[id]` | Editor with sections: Map and area, Frame, Colors, Preview, Generate and download. |
 
 **Editor flow:**
-1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline.
+1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline. While buildings are on, draw the printable OSM buildings from the backend.
 2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse), size (100, 150, 200 mm) and route width (0.4–2.0 mm). Exaggeration: auto, or a manual value.
 3. **Colors:** one color for each terrain type (`terrain`, `water`, `snow`, `vegetation`), plus route color and base color. At most 4 terrain colors.
 4. **Generate:** call the API, then load each STL part in the preview and color it. Show the base color in the preview only.
@@ -59,8 +59,16 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows the parts with color swatches and the route length, and offers "Download 3MF" and "Download STL parts (ZIP)". Models from before P4 fall back to the `body.stl` link.
 - When a P4 model has no route part, it shows the `generate.routeMissing` notice.
 
+**Built in P4.5 (buildings):**
+- `src/lib/useBuildingLayer.ts`: loads `GET /api/projects/:id/buildings` while `project.buildings.enabled`, and again when the area, shape or size changes, or on `Retry`. State is set only in promise callbacks; an answer for an older key shows as loading.
+- `RouteMap` draws the layer as a 2D fill (`buildings-fill`, `buildings-line`) under the frame line and the route, in the building color. While buildings are on it hides the style's own building layers (`source-layer: building`), so the map shows only the buildings that print.
+- `src/components/map/BuildingsStatus.tsx`: loading, printable / too small / over limit counts, the "area too large" notice (over 40 km), errors with retry, and the ODbL link.
+- `src/components/forms/BuildingsForm.tsx`: the on/off toggle (draft + Apply, mounted with a `buildings-${updatedAt}` key).
+- `PartColor` gives the buildings part the building color. `GenerateSection` shows the building count, a notice when buildings were on but none printed, and the OSM attribution when the model has a buildings part.
+- The first load for an area can take 30–45 s (Overpass queue on the backend).
+
 **Planned:**
-- `src/components/forms/ColorForm.tsx` (P5, with the 4-color limit)
+- `src/components/forms/ColorForm.tsx` (P5, with the 4-color limit, and the building color)
 
 **Code style:** the user's editor formats files with double quotes. Use double quotes in new or fully rewritten files.
 
@@ -74,7 +82,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 ## Rules
 
-- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0).
+- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0), and OpenStreetMap buildings (ODbL) wherever buildings are shown.
 - Map and three.js components are client-only (`"use client"`; use dynamic import where SSR breaks them).
 - Core function first. Keep styling minimal until the flow works end to end.
 
