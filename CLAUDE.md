@@ -24,7 +24,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 **Editor flow:**
 1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline.
-2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse) and size (50, 100, 150 mm). Exaggeration: auto, or a manual value.
+2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse), size (100, 150, 200 mm) and route width (0.4–2.0 mm). Exaggeration: auto, or a manual value.
 3. **Colors:** one color for each terrain type (`terrain`, `water`, `snow`, `vegetation`), plus route color and base color. At most 4 terrain colors.
 4. **Generate:** call the API, then load each STL part in the preview and color it. Show the base color in the preview only.
 5. **Download:** 3MF, or the STL ZIP.
@@ -48,7 +48,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 **Built in P3:**
 - `src/components/forms/AreaForm.tsx`: padding.
-- `src/components/forms/FrameForm.tsx`: shape, size, exaggeration (auto or manual).
+- `src/components/forms/FrameForm.tsx`: shape, size, route width (range + number, snapped to 0.1 mm on save), exaggeration (auto or manual).
 - Both forms keep a draft state and are mounted with `key={project.updatedAt}`, so they reset after a save with no effects. They save through `UpdateProject` (PATCH).
 - `RouteMap` draws `project.frameOutline` (backend GeoJSON) under the route and refits when it changes.
 - `src/lib/frameShape.ts`: a preview-only copy of the unit outline math, used for the plinth shape. Keep it in sync with `MyTrophyService/libs/common/src/frame-outline.ts`.

@@ -14,7 +14,7 @@ import {
 } from "@/types/api";
 
 /**
- * Frame shape, piece size and vertical exaggeration. Mount with
+ * Frame shape, piece size, route width and vertical exaggeration. Mount with
  * `key={project.updatedAt}` so the draft resets after a save (no effects needed).
  */
 export function FrameForm({
@@ -31,18 +31,25 @@ export function FrameForm({
   const [sizeMm, setSizeMm] = useState<FrameSizeMm>(project.frame.sizeMm);
   const [mode, setMode] = useState<ExaggerationMode>(project.terrain.exaggerationMode);
   const [exaggeration, setExaggeration] = useState(project.terrain.exaggeration);
+  const [routeWidthMm, setRouteWidthMm] = useState(project.route.widthMm);
   const exaggerationValid =
     Number.isFinite(exaggeration) &&
     exaggeration >= projectSettingLimits.minExaggeration &&
     exaggeration <= projectSettingLimits.maxExaggeration;
+  const routeWidthValid =
+    Number.isFinite(routeWidthMm) &&
+    routeWidthMm >= projectSettingLimits.minRouteWidthMm &&
+    routeWidthMm <= projectSettingLimits.maxRouteWidthMm;
 
   /**
-   * Save the frame and exaggeration settings.
+   * Save the frame, route width and exaggeration settings.
+   * The route width is snapped to its 0.1 mm step.
    */
   function HandleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSave({
       frame: { shape, sizeMm },
+      route: { widthMm: Math.round(routeWidthMm * 10) / 10 },
       terrain:
         mode === "manual"
           ? { exaggerationMode: mode, exaggeration: Math.round(exaggeration * 100) / 100 }
@@ -84,6 +91,32 @@ export function FrameForm({
             ))}
           </select>
         </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{T("frame.routeWidth")}</span>
+          <span className="flex items-center gap-3">
+            <input
+              type="range"
+              min={projectSettingLimits.minRouteWidthMm}
+              max={projectSettingLimits.maxRouteWidthMm}
+              step={projectSettingLimits.routeWidthStepMm}
+              value={routeWidthMm}
+              onChange={(event) => setRouteWidthMm(Number(event.target.value))}
+              disabled={saving}
+            />
+            <input
+              type="number"
+              min={projectSettingLimits.minRouteWidthMm}
+              max={projectSettingLimits.maxRouteWidthMm}
+              step={projectSettingLimits.routeWidthStepMm}
+              value={routeWidthMm}
+              onChange={(event) => setRouteWidthMm(Number(event.target.value))}
+              disabled={saving}
+              className="w-20 rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
+            />
+          </span>
+          <span className="text-xs text-zinc-500">{T("frame.routeWidth.hint")}</span>
+        </label>
       </div>
 
       <fieldset className="flex flex-col gap-2" disabled={saving}>
@@ -121,7 +154,7 @@ export function FrameForm({
 
       <button
         type="submit"
-        disabled={saving || (mode === "manual" && !exaggerationValid)}
+        disabled={saving || !routeWidthValid || (mode === "manual" && !exaggerationValid)}
         className="self-start rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
       >
         {saving ? T("settings.saving") : T("settings.apply")}

@@ -8,7 +8,7 @@ export const frameShapes = ['pentagon', 'square', 'hexagon', 'circle', 'ellipse'
 
 export type FrameShape = (typeof frameShapes)[number];
 
-export const frameSizesMm = [50, 100, 150] as const;
+export const frameSizesMm = [100, 150, 200] as const;
 
 export type FrameSizeMm = (typeof frameSizesMm)[number];
 
@@ -22,6 +22,9 @@ export const projectSettingLimits = {
   maxPaddingPct: 100,
   minExaggeration: 0.5,
   maxExaggeration: 20,
+  minRouteWidthMm: 0.4,
+  maxRouteWidthMm: 2,
+  routeWidthStepMm: 0.1,
 } as const;
 
 /**
@@ -46,6 +49,7 @@ export interface ProjectChanges {
   frame?: { shape?: FrameShape; sizeMm?: FrameSizeMm };
   area?: { paddingPct?: number };
   terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
+  route?: { widthMm?: number };
 }
 
 export type GpxSource = 'track' | 'route';
