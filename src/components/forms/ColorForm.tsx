@@ -34,6 +34,10 @@ function SlotLabelKey(slot: ColorSlot): string {
     return "colors.buildings";
   }
 
+  if (slot === "roads") {
+    return "colors.roads";
+  }
+
   if (slot === "base") {
     return "colors.baseFilament";
   }
@@ -72,7 +76,7 @@ function SlotOptions(
 
 /**
  * Material, one catalog filament per color slot (six terrain types, route,
- * buildings, base) and the color limit (4 or 7). Shows the print filaments in
+ * buildings, roads, base) and the color limit (4 or 7). Shows the print filaments in
  * use; slots that share a filament print as one part. A change that goes over
  * the limit cannot be saved. While the material is being changed, the slots
  * are locked and Apply sends only the material and the limit; the backend
@@ -94,7 +98,7 @@ export function ColorForm({
   const [colors, setColors] = useState<ProjectColors>(project.colors);
   const byId = new Map(filaments.map((filament) => [filament.id, filament]));
   const materialChanged = colors.material !== project.colors.material;
-  const draft = { buildings: project.buildings, colors };
+  const draft = { buildings: project.buildings, roads: project.roads, colors };
   const usedIds = PrintFilaments(draft);
   const overLimit = !materialChanged && usedIds.length > colors.maxColors;
   const blocked = !materialChanged && WorsensColorLimit(project, draft);
@@ -177,6 +181,9 @@ export function ColorForm({
               {T(SlotLabelKey(slot))}
               {slot === "buildings" && !project.buildings.enabled && (
                 <span className="ml-2 text-xs text-zinc-500">{T("colors.buildingsOff")}</span>
+              )}
+              {slot === "roads" && !project.roads.enabled && (
+                <span className="ml-2 text-xs text-zinc-500">{T("colors.roadsOff")}</span>
               )}
             </span>
             <FilamentSelect

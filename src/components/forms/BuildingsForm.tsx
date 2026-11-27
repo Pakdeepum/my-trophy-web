@@ -25,6 +25,7 @@ export function BuildingsForm({
   const [draftEnabled, setDraftEnabled] = useState(enabled);
   const tooManyColors = WorsensColorLimit(project, {
     buildings: { enabled: draftEnabled },
+    roads: project.roads,
     colors: project.colors,
   });
 

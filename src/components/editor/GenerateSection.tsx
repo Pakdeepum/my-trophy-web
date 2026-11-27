@@ -142,6 +142,8 @@ export function GenerateSection({
   const routeMissing = model?.parts !== undefined && !printedRoles.includes('route');
   const buildingsMissing = model?.stats.buildingCount === 0;
   const hasBuildings = printedRoles.includes('buildings');
+  const roadsMissing = model?.stats.roadCount === 0;
+  const hasRoads = printedRoles.includes('roads');
   const hasLandCover = printedRoles.some((role) => landCoverRoles.includes(role));
   const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
 
@@ -199,6 +201,12 @@ export function GenerateSection({
             </p>
           )}
 
+          {roadsMissing && (
+            <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {T('generate.roadsMissing')}
+            </p>
+          )}
+
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <div className="flex gap-1">
               <dt>{T('generate.shape')}:</dt>
@@ -234,6 +242,12 @@ export function GenerateSection({
               <div className="flex gap-1">
                 <dt>{T('generate.buildingCount')}:</dt>
                 <dd>{FormatCount(model.stats.buildingCount, language)}</dd>
+              </div>
+            )}
+            {model.stats.roadCount !== undefined && (
+              <div className="flex gap-1">
+                <dt>{T('generate.roadCount')}:</dt>
+                <dd>{FormatCount(model.stats.roadCount, language)}</dd>
               </div>
             )}
             <div className="flex gap-1">
@@ -317,6 +331,11 @@ export function GenerateSection({
         {hasBuildings && (
           <a href={osmCopyrightUrl} target="_blank" rel="noreferrer" className="hover:underline">
             {T('attribution.osmBuildings')}
+          </a>
+        )}
+        {hasRoads && (
+          <a href={osmCopyrightUrl} target="_blank" rel="noreferrer" className="hover:underline">
+            {T('attribution.osmRoads')}
           </a>
         )}
       </p>

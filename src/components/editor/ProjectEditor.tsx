@@ -8,6 +8,7 @@ import { LoadingIndicator } from "@/components/common/LoadingIndicator";
 import { GenerateSection } from "@/components/editor/GenerateSection";
 import { AreaForm } from "@/components/forms/AreaForm";
 import { BuildingsForm } from "@/components/forms/BuildingsForm";
+import { RoadsForm } from "@/components/forms/RoadsForm";
 import { ColorForm } from "@/components/forms/ColorForm";
 import { FrameForm } from "@/components/forms/FrameForm";
 import { BuildingsStatus } from "@/components/map/BuildingsStatus";
@@ -186,6 +187,12 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         />
         <BuildingsForm
           key={`buildings-${project.updatedAt}`}
+          project={project}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
+        <RoadsForm
+          key={`roads-${project.updatedAt}`}
           project={project}
           saving={savingSettings}
           onSave={HandleSaveSettings}

@@ -36,10 +36,10 @@ export const filamentMaterials = ['pla', 'petg'] as const;
 export type FilamentMaterial = (typeof filamentMaterials)[number];
 
 /**
- * Color slots of a project: the six terrain types, the route, the buildings
- * and the base (printed separately, never counted).
+ * Color slots of a project: the six terrain types, the route, the buildings,
+ * the roads and the base (printed separately, never counted).
  */
-export const colorSlots = [...terrainTypes, 'route', 'buildings', 'base'] as const;
+export const colorSlots = [...terrainTypes, 'route', 'buildings', 'roads', 'base'] as const;
 
 export type ColorSlot = (typeof colorSlots)[number];
 
@@ -99,6 +99,7 @@ export interface ProjectChanges {
   terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
   route?: { widthMm?: number };
   buildings?: { enabled?: boolean };
+  roads?: { enabled?: boolean };
   colors?: {
     material?: FilamentMaterial;
     filaments?: Partial<SlotFilaments>;
@@ -139,6 +140,7 @@ export interface ProjectView {
   };
   route: { widthMm: number; heightMm: number };
   buildings: { enabled: boolean };
+  roads: { enabled: boolean };
   colors: {
     material: FilamentMaterial;
     filaments: SlotFilaments;
@@ -221,12 +223,13 @@ export interface ApiErrorBody {
 
 /**
  * Roles of model parts: the body (the `terrain` type), the route, the
- * buildings, or one other terrain type.
+ * buildings, the roads, or one other terrain type.
  */
 export type ModelPartRole =
   | 'body'
   | 'route'
   | 'buildings'
+  | 'roads'
   | Exclude<TerrainType, 'terrain'>;
 
 /**
@@ -280,6 +283,8 @@ export interface ModelStats {
   routePointCount?: number;
   // Set only when buildings were on (0 means none printed)
   buildingCount?: number;
+  // Set only when roads were on (0 means none printed)
+  roadCount?: number;
 }
 
 /**
