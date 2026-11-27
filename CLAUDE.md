@@ -78,6 +78,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built in D3 (rivers and canals):**
+- `GenerateSection` shows `generate.waterwayCount` when `stats.waterwayCount` is set (every model from D3 on).
+- `errorWording` maps `WATERWAYS_UNAVAILABLE` to `error.waterwaysUnavailable`.
+- Rivers and canals are not drawn on the map. Bridges and rivers need no new setting.
+
 **Built in D2 (minor roads):**
 - `RoadsForm` shows `roads.hint` (replaces `roads.colorHint`, whose text still said "flush"): roads sit 0.1 mm below the surface, and minor streets print only up to 5 / 7.5 / 10 km at 100 / 150 / 200 mm.
 - `GenerateSection` shows `generate.minorRoadsTooDense` when `stats.minorRoads` is `tooDense`.
