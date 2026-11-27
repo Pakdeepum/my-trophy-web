@@ -19,6 +19,7 @@ const ModelPreview = dynamic(
 
 const terrainTilesAttributionUrl =
   'https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
+const osmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
 
 type ModelState =
   | { status: 'loading' }
@@ -109,6 +110,8 @@ export function GenerateSection({
   const outdated = model !== null && model.createdAt < project.updatedAt;
   const partRoles = model ? ModelPartRoles(model) : [];
   const routeMissing = model?.parts !== undefined && !partRoles.includes('route');
+  const buildingsMissing = model?.stats.buildingCount === 0;
+  const hasBuildings = partRoles.includes('buildings');
   const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
 
   return (
@@ -159,6 +162,12 @@ export function GenerateSection({
             </p>
           )}
 
+          {buildingsMissing && (
+            <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {T('generate.buildingsMissing')}
+            </p>
+          )}
+
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <div className="flex gap-1">
               <dt>{T('generate.shape')}:</dt>
@@ -188,6 +197,12 @@ export function GenerateSection({
                 <dd>
                   {FormatDecimal(model.stats.routeLengthMm, language, 1)} {T('unit.mm')}
                 </dd>
+              </div>
+            )}
+            {model.stats.buildingCount !== undefined && (
+              <div className="flex gap-1">
+                <dt>{T('generate.buildingCount')}:</dt>
+                <dd>{FormatCount(model.stats.buildingCount, language)}</dd>
               </div>
             )}
             <div className="flex gap-1">
@@ -259,10 +274,15 @@ export function GenerateSection({
         </div>
       )}
 
-      <p className="text-xs text-zinc-500">
+      <p className="flex flex-wrap gap-x-4 text-xs text-zinc-500">
         <a href={terrainTilesAttributionUrl} target="_blank" rel="noreferrer" className="hover:underline">
           {T('attribution.terrainTiles')}
         </a>
+        {hasBuildings && (
+          <a href={osmCopyrightUrl} target="_blank" rel="noreferrer" className="hover:underline">
+            {T('attribution.osmBuildings')}
+          </a>
+        )}
       </p>
     </section>
   );

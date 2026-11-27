@@ -167,7 +167,14 @@ export interface ApiErrorBody {
 /**
  * Roles of model parts (one color each).
  */
-export type ModelPartRole = 'body' | 'route' | 'terrain' | 'water' | 'snow' | 'vegetation';
+export type ModelPartRole =
+  | 'body'
+  | 'route'
+  | 'buildings'
+  | 'terrain'
+  | 'water'
+  | 'snow'
+  | 'vegetation';
 
 /**
  * Part roles plus the bundles: `model` (3MF) and `parts` (STL ZIP).
@@ -215,6 +222,8 @@ export interface ModelStats {
   // Missing on models generated before P4 (body only)
   routeLengthMm?: number;
   routePointCount?: number;
+  // Set only when buildings were on (0 means none printed)
+  buildingCount?: number;
 }
 
 /**
