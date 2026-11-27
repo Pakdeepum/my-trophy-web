@@ -2,6 +2,7 @@ import {
   gpxUpload,
   type ApiErrorBody,
   type BuildingLayer,
+  type Filament,
   type ModelFileFormat,
   type ModelFileRole,
   type ModelRecord,
@@ -72,6 +73,13 @@ async function RequestJson<T>(path: string, init?: RequestInit): Promise<T> {
  */
 export function GetWordings(): Promise<WordingMap> {
   return RequestJson<WordingMap>("/wordings");
+}
+
+/**
+ * The filament catalog, including filaments that are no longer sold.
+ */
+export function GetFilaments(): Promise<Filament[]> {
+  return RequestJson<Filament[]>("/filaments");
 }
 
 /**

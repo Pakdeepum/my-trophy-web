@@ -14,6 +14,7 @@ import { BuildingsStatus } from "@/components/map/BuildingsStatus";
 import { useWording } from "@/components/wording/WordingProvider";
 import {
   ApiError,
+  GetFilaments,
   GetProject,
   GetProjectRoute,
   UpdateProject,
@@ -21,7 +22,7 @@ import {
 import { GetErrorWordingKey } from "@/lib/errorWording";
 import { FormatCount, FormatDistanceKm } from "@/lib/format";
 import { useBuildingLayer } from "@/lib/useBuildingLayer";
-import type { ProjectChanges, ProjectView, RouteFeature } from "@/types/api";
+import type { Filament, ProjectChanges, ProjectView, RouteFeature } from "@/types/api";
 
 // maplibre needs the browser; load it on the client only (also code-splits it)
 const RouteMap = dynamic(
@@ -33,7 +34,7 @@ type EditorState =
   | { status: "loading" }
   | { status: "notFound" }
   | { status: "error"; errorKey: string }
-  | { status: "ready"; project: ProjectView; route: RouteFeature };
+  | { status: "ready"; project: ProjectView; route: RouteFeature; filaments: Filament[] };
 
 /**
  * Project editor: summary, map with frame outline, padding and buildings,
@@ -49,14 +50,14 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
     editorState.status === "ready" ? editorState.project : null,
   );
 
-  // Load project and route in parallel; state is set only in promise callbacks
+  // Load project, route and filament catalog in parallel; state is set only in promise callbacks
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([GetProject(projectId), GetProjectRoute(projectId)]).then(
-      ([project, route]) => {
+    Promise.all([GetProject(projectId), GetProjectRoute(projectId), GetFilaments()]).then(
+      ([project, route, filaments]) => {
         if (!cancelled) {
-          setEditorState({ status: "ready", project, route });
+          setEditorState({ status: "ready", project, route, filaments });
         }
       },
       (error: unknown) => {
@@ -136,7 +137,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
     );
   }
 
-  const { project, route } = editorState;
+  const { project, route, filaments } = editorState;
 
   return (
     <div className="flex flex-col gap-6">
@@ -173,7 +174,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
           buildings={
             buildingLayer.state.status === "ready" ? buildingLayer.state.layer : null
           }
-          buildingColor={project.colors.buildingColor}
+          buildingColor={project.palette.buildings.hex}
         />
         <BuildingsStatus state={buildingLayer.state} onRetry={buildingLayer.Retry} />
         <AreaForm
@@ -206,6 +207,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         <ColorForm
           key={project.updatedAt}
           project={project}
+          filaments={filaments}
           saving={savingSettings}
           onSave={HandleSaveSettings}
         />

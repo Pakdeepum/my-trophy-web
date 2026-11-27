@@ -1,22 +1,10 @@
-import type { ModelPartRole, ProjectView } from "@/types/api";
+import type { ModelPartRole, SlotPalette } from "@/types/api";
 
 /**
- * Preview color of a model part from the project colors.
- * Body uses the terrain color, the route and buildings use their own colors,
- * and every other part uses the color of its terrain type.
+ * Preview color of a model part: the hex of its slot's catalog filament.
+ * The body prints in the `terrain` slot, every other part in the slot of the
+ * same name.
  */
-export function PartColor(role: ModelPartRole, colors: ProjectView["colors"]): string {
-  if (role === "route") {
-    return colors.routeColor;
-  }
-
-  if (role === "buildings") {
-    return colors.buildingColor;
-  }
-
-  if (role === "body") {
-    return colors.terrainColors.terrain;
-  }
-
-  return colors.terrainColors[role];
+export function PartColor(role: ModelPartRole, palette: SlotPalette): string {
+  return palette[role === "body" ? "terrain" : role].hex;
 }

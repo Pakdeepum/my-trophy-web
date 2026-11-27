@@ -1,154 +1,152 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import {
+  FilamentOptionLabel,
+  FilamentSelect,
+  type FilamentGroup,
+} from "@/components/forms/FilamentSelect";
 import { useWording } from "@/components/wording/WordingProvider";
-import { PrintColors, WorsensColorLimit } from "@/lib/printColors";
+import { PrintFilaments, WorsensColorLimit } from "@/lib/printColors";
 import {
   colorLimits,
-  terrainTypes,
+  colorSlots,
+  filamentMaterials,
   type ColorLimit,
+  type ColorSlot,
+  type Filament,
+  type FilamentMaterial,
   type ProjectChanges,
   type ProjectView,
-  type TerrainType,
 } from "@/types/api";
 
 type ProjectColors = ProjectView["colors"];
 
 /**
- * One color picker with its label and hex value. `listId` points to a
- * datalist of the colors in use, so the browser offers them as swatches.
+ * Wording key of a slot label.
  */
-function ColorField({
-  label,
-  value,
-  listId,
-  disabled,
-  hint,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  listId: string;
-  disabled: boolean;
-  hint?: string;
-  onChange: (color: string) => void;
-}) {
-  return (
-    <label className="flex flex-wrap items-center gap-2 text-sm">
-      <input
-        type="color"
-        value={value}
-        list={listId}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        className="h-8 w-10 cursor-pointer rounded border border-zinc-300 bg-transparent dark:border-zinc-700"
-      />
-      <span>{label}</span>
-      <span className="font-mono text-xs text-zinc-500">{value}</span>
-      {hint && <span className="text-xs text-zinc-500">{hint}</span>}
-    </label>
-  );
+function SlotLabelKey(slot: ColorSlot): string {
+  if (slot === "route") {
+    return "colors.route";
+  }
+
+  if (slot === "buildings") {
+    return "colors.buildings";
+  }
+
+  if (slot === "base") {
+    return "colors.baseFilament";
+  }
+
+  return `colors.type.${slot}`;
 }
 
 /**
- * Colors of the six terrain types, the route, the buildings and the base, and
- * the color limit (4 or 7). Shows the print colors in use; types that share a
- * color print as one part. A change that goes over the limit cannot be saved.
+ * Filaments a slot can pick, grouped by brand and product line: every
+ * available filament of the material, plus the slot's current filament when
+ * it is no longer sold.
+ */
+function SlotOptions(
+  filaments: Filament[],
+  material: FilamentMaterial,
+  currentId: string,
+): FilamentGroup[] {
+  const groups = new Map<string, Filament[]>();
+
+  for (const filament of filaments) {
+    const usable =
+      filament.material === material &&
+      (filament.available !== false || filament.id === currentId);
+
+    if (!usable) {
+      continue;
+    }
+
+    const label = `${filament.brand} ${filament.group}`;
+
+    groups.set(label, [...(groups.get(label) ?? []), filament]);
+  }
+
+  return [...groups].map(([label, items]) => ({ label, filaments: items }));
+}
+
+/**
+ * Material, one catalog filament per color slot (six terrain types, route,
+ * buildings, base) and the color limit (4 or 7). Shows the print filaments in
+ * use; slots that share a filament print as one part. A change that goes over
+ * the limit cannot be saved. While the material is being changed, the slots
+ * are locked and Apply sends only the material and the limit; the backend
+ * then picks the closest filaments of the new material.
  * Mount with `key={project.updatedAt}` so the draft resets after a save.
  */
 export function ColorForm({
   project,
+  filaments,
   saving,
   onSave,
 }: {
   project: ProjectView;
+  filaments: Filament[];
   saving: boolean;
   onSave: (changes: ProjectChanges) => void;
 }) {
   const { T } = useWording();
-  const listId = useId();
   const [colors, setColors] = useState<ProjectColors>(project.colors);
+  const byId = new Map(filaments.map((filament) => [filament.id, filament]));
+  const materialChanged = colors.material !== project.colors.material;
   const draft = { buildings: project.buildings, colors };
-  const usedColors = PrintColors(draft);
-  const overLimit = usedColors.length > colors.maxColors;
-  const blocked = WorsensColorLimit(project, draft);
+  const usedIds = PrintFilaments(draft);
+  const overLimit = !materialChanged && usedIds.length > colors.maxColors;
+  const blocked = !materialChanged && WorsensColorLimit(project, draft);
   const changed = JSON.stringify(colors) !== JSON.stringify(project.colors);
 
   /**
-   * Change the color of one terrain type.
+   * Pick the filament of one slot.
    */
-  function SetTerrainColor(type: TerrainType, color: string) {
+  function SetSlot(slot: ColorSlot, id: string) {
     setColors((current) => ({
       ...current,
-      terrainColors: { ...current.terrainColors, [type]: color },
+      filaments: { ...current.filaments, [slot]: id },
     }));
   }
 
   /**
-   * Change the route, building or base color.
-   */
-  function SetColor(key: "routeColor" | "buildingColor" | "baseColor", color: string) {
-    setColors((current) => ({ ...current, [key]: color }));
-  }
-
-  /**
-   * Save all colors and the limit.
+   * Save the colors. A material change sends only the material and the limit.
    */
   function HandleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave({ colors });
+    onSave({
+      colors: materialChanged
+        ? { material: colors.material, maxColors: colors.maxColors }
+        : colors,
+    });
   }
 
   return (
     <form onSubmit={HandleSubmit} className="flex flex-col gap-4">
-      <datalist id={listId}>
-        {usedColors.map((color) => (
-          <option key={color} value={color} />
-        ))}
-      </datalist>
-
-      <fieldset className="flex flex-col gap-2" disabled={saving}>
-        <legend className="text-sm font-medium">{T("colors.terrainTitle")}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {terrainTypes.map((type) => (
-            <ColorField
-              key={type}
-              label={T(`colors.type.${type}`)}
-              value={colors.terrainColors[type]}
-              listId={listId}
-              disabled={saving}
-              onChange={(color) => SetTerrainColor(type, color)}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="flex flex-col gap-2">
-        <ColorField
-          label={T("colors.route")}
-          value={colors.routeColor}
-          listId={listId}
-          disabled={saving}
-          onChange={(color) => SetColor("routeColor", color)}
-        />
-        <ColorField
-          label={T("colors.buildings")}
-          value={colors.buildingColor}
-          listId={listId}
-          disabled={saving}
-          hint={project.buildings.enabled ? undefined : T("colors.buildingsOff")}
-          onChange={(color) => SetColor("buildingColor", color)}
-        />
-        <ColorField
-          label={T("colors.base")}
-          value={colors.baseColor}
-          listId={listId}
-          disabled={saving}
-          onChange={(color) => SetColor("baseColor", color)}
-        />
-      </div>
-
       <div className="flex flex-wrap items-end gap-6">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{T("colors.material")}</span>
+          <select
+            value={colors.material}
+            onChange={(event) =>
+              setColors({
+                ...project.colors,
+                material: event.target.value as FilamentMaterial,
+                maxColors: colors.maxColors,
+              })
+            }
+            disabled={saving}
+            className="rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          >
+            {filamentMaterials.map((material) => (
+              <option key={material} value={material}>
+                {T(`colors.material.${material}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">{T("colors.maxColors")}</span>
           <select
@@ -169,23 +167,54 @@ export function ColorForm({
             ))}
           </select>
         </label>
+      </div>
+      <p className="text-sm text-zinc-500">{T("colors.materialHint")}</p>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        {colorSlots.map((slot) => (
+          <div key={slot} className="flex flex-col gap-1 text-sm">
+            <span>
+              {T(SlotLabelKey(slot))}
+              {slot === "buildings" && !project.buildings.enabled && (
+                <span className="ml-2 text-xs text-zinc-500">{T("colors.buildingsOff")}</span>
+              )}
+            </span>
+            <FilamentSelect
+              value={colors.filaments[slot]}
+              groups={SlotOptions(filaments, project.colors.material, project.colors.filaments[slot])}
+              disabled={saving || materialChanged}
+              unavailableLabel={T("colors.unavailable")}
+              onChange={(id) => SetSlot(slot, id)}
+            />
+          </div>
+        ))}
+      </div>
+
+      {!materialChanged && (
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium">
-            {T("colors.inUse")}: {usedColors.length} / {colors.maxColors}
+            {T("colors.inUse")}: {usedIds.length} / {colors.maxColors}
           </span>
-          <span className="flex gap-1">
-            {usedColors.map((color) => (
-              <span
-                key={color}
-                title={color}
-                className="h-5 w-5 rounded border border-zinc-400"
-                style={{ backgroundColor: color }}
-              />
-            ))}
+          <span className="flex flex-wrap gap-1">
+            {usedIds.map((id) => {
+              const filament = byId.get(id);
+
+              return (
+                <span
+                  key={id}
+                  title={
+                    filament
+                      ? `${filament.brand} ${filament.group} ${FilamentOptionLabel(filament)}`
+                      : id
+                  }
+                  className="h-5 w-5 rounded border border-zinc-400"
+                  style={{ backgroundColor: filament?.hex ?? "transparent" }}
+                />
+              );
+            })}
           </span>
         </div>
-      </div>
+      )}
 
       <p className="text-sm text-zinc-500">{T("colors.hint")}</p>
       {overLimit && <p className="text-sm text-red-600">{T("colors.tooMany")}</p>}

@@ -21,14 +21,46 @@ export const terrainTypes = ['terrain', 'water', 'forest', 'green', 'urban', 'sn
 
 export type TerrainType = (typeof terrainTypes)[number];
 
-export type TerrainColors = Record<TerrainType, string>;
-
 /**
  * Selectable limits for the number of distinct print colors (filament slots).
  */
 export const colorLimits = [4, 7] as const;
 
 export type ColorLimit = (typeof colorLimits)[number];
+
+/**
+ * Filament materials. A print uses one material.
+ */
+export const filamentMaterials = ['pla', 'petg'] as const;
+
+export type FilamentMaterial = (typeof filamentMaterials)[number];
+
+/**
+ * Color slots of a project: the six terrain types, the route, the buildings
+ * and the base (printed separately, never counted).
+ */
+export const colorSlots = [...terrainTypes, 'route', 'buildings', 'base'] as const;
+
+export type ColorSlot = (typeof colorSlots)[number];
+
+/**
+ * One filament from the catalog (GET /api/filaments). `group` is the product
+ * line, e.g. `PLA Basic`.
+ */
+export interface Filament {
+  id: string;
+  brand: string;
+  group: string;
+  material: FilamentMaterial;
+  name: string;
+  code?: string;
+  hex: string;
+  available?: boolean;
+}
+
+export type SlotFilaments = Record<ColorSlot, string>;
+
+export type SlotPalette = Record<ColorSlot, Filament>;
 
 /**
  * Allowed ranges for user settings (same as the backend).
@@ -68,10 +100,8 @@ export interface ProjectChanges {
   route?: { widthMm?: number };
   buildings?: { enabled?: boolean };
   colors?: {
-    baseColor?: string;
-    routeColor?: string;
-    buildingColor?: string;
-    terrainColors?: Partial<TerrainColors>;
+    material?: FilamentMaterial;
+    filaments?: Partial<SlotFilaments>;
     maxColors?: ColorLimit;
   };
 }
@@ -110,14 +140,15 @@ export interface ProjectView {
   route: { widthMm: number; heightMm: number };
   buildings: { enabled: boolean };
   colors: {
-    baseColor: string;
-    routeColor: string;
-    buildingColor: string;
-    terrainColors: TerrainColors;
+    material: FilamentMaterial;
+    filaments: SlotFilaments;
     maxColors: ColorLimit;
   };
   createdAt: string;
   updatedAt: string;
+  // Catalog filament of each slot, and the hash a model of these settings gets
+  palette: SlotPalette;
+  configHash: string;
   routeSummary: {
     originalName: string;
     pointCount: number;

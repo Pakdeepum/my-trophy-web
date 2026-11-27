@@ -107,7 +107,9 @@ export function GenerateSection({
   }
 
   const model = modelState.status === 'ready' ? modelState.model : null;
-  const outdated = model !== null && model.createdAt < project.updatedAt;
+
+  // A model is outdated when its settings hash differs from the project's current one
+  const outdated = model !== null && model.configHash !== project.configHash;
   const partRoles = model ? ModelPartRoles(model) : [];
   const routeMissing = model?.parts !== undefined && !partRoles.includes('route');
   const buildingsMissing = model?.stats.buildingCount === 0;
@@ -212,7 +214,7 @@ export function GenerateSection({
                   <span key={role} className="flex items-center gap-1">
                     <span
                       className="inline-block h-3 w-3 rounded-sm border border-zinc-400"
-                      style={{ backgroundColor: PartColor(role, project.colors) }}
+                      style={{ backgroundColor: PartColor(role, project.palette) }}
                     />
                     {T(`part.${role}`)}
                   </span>
@@ -264,9 +266,9 @@ export function GenerateSection({
               parts={partRoles.map((role) => ({
                 role,
                 url: GetModelFileUrl(model.id, role, 'stl'),
-                color: PartColor(role, project.colors),
+                color: PartColor(role, project.palette),
               }))}
-              baseColor={project.colors.baseColor}
+              baseColor={project.palette.base.hex}
               sizeMm={model.stats.sizeMm}
               shape={model.stats.shape ?? 'square'}
             />
