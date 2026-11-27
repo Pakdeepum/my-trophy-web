@@ -8,7 +8,8 @@ import { useWording } from '@/components/wording/WordingProvider';
 import { GenerateModel, GetModelFileUrl, ListModels } from '@/lib/apiClient';
 import { GetErrorWordingKey } from '@/lib/errorWording';
 import { FormatCount, FormatDateTime, FormatDecimal } from '@/lib/format';
-import type { ModelRecord, ProjectView } from '@/types/api';
+import { PartColor } from '@/lib/partColors';
+import type { ModelPartRole, ModelRecord, ProjectView } from '@/types/api';
 
 // three.js needs the browser; load the preview on the client only (also code-splits it)
 const ModelPreview = dynamic(
@@ -25,7 +26,22 @@ type ModelState =
   | { status: 'ready'; model: ModelRecord | null };
 
 /**
- * Generate a model, show the latest one in 3D, and offer the STL download.
+ * Part roles of a model. Models from before P4 only have the body.
+ */
+function ModelPartRoles(model: ModelRecord): ModelPartRole[] {
+  return model.parts ? model.parts.map((part) => part.role) : ['body'];
+}
+
+/**
+ * True when the model has a file with this role and format.
+ */
+function HasFile(model: ModelRecord, role: string, format: string): boolean {
+  return model.files.some((file) => file.role === role && file.format === format);
+}
+
+/**
+ * Generate a model, show the latest one in 3D, and offer the downloads:
+ * 3MF and STL ZIP (models from before P4 only have the body STL).
  * Older models are kept; a hint shows when settings changed after the model.
  */
 export function GenerateSection({
@@ -91,6 +107,9 @@ export function GenerateSection({
 
   const model = modelState.status === 'ready' ? modelState.model : null;
   const outdated = model !== null && model.createdAt < project.updatedAt;
+  const partRoles = model ? ModelPartRoles(model) : [];
+  const routeMissing = model?.parts !== undefined && !partRoles.includes('route');
+  const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
 
   return (
     <section className="flex flex-col gap-4">
@@ -134,6 +153,12 @@ export function GenerateSection({
             </p>
           )}
 
+          {routeMissing && (
+            <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {T('generate.routeMissing')}
+            </p>
+          )}
+
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <div className="flex gap-1">
               <dt>{T('generate.shape')}:</dt>
@@ -157,6 +182,28 @@ export function GenerateSection({
               <dt>{T('generate.exaggeration')}:</dt>
               <dd>×{FormatDecimal(model.stats.exaggeration, language, 2)}</dd>
             </div>
+            {model.stats.routeLengthMm !== undefined && (
+              <div className="flex gap-1">
+                <dt>{T('generate.routeLength')}:</dt>
+                <dd>
+                  {FormatDecimal(model.stats.routeLengthMm, language, 1)} {T('unit.mm')}
+                </dd>
+              </div>
+            )}
+            <div className="flex gap-1">
+              <dt>{T('generate.parts')}:</dt>
+              <dd className="flex flex-wrap gap-x-3">
+                {partRoles.map((role) => (
+                  <span key={role} className="flex items-center gap-1">
+                    <span
+                      className="inline-block h-3 w-3 rounded-sm border border-zinc-400"
+                      style={{ backgroundColor: PartColor(role, project.colors) }}
+                    />
+                    {T(`part.${role}`)}
+                  </span>
+                ))}
+              </dd>
+            </div>
             <div className="flex gap-1">
               <dt>{T('generate.triangles')}:</dt>
               <dd>{FormatCount(model.triangleCount, language)}</dd>
@@ -167,21 +214,43 @@ export function GenerateSection({
             </div>
           </dl>
 
-          <a
-            href={GetModelFileUrl(model.id, 'body', 'stl')}
-            download
-            className="self-start rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          >
-            {T('generate.downloadStl')}
-          </a>
+          {hasBundles ? (
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={GetModelFileUrl(model.id, 'model', '3mf')}
+                download
+                className="rounded bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              >
+                {T('generate.download3mf')}
+              </a>
+              <a
+                href={GetModelFileUrl(model.id, 'parts', 'zip')}
+                download
+                className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                {T('generate.downloadZip')}
+              </a>
+            </div>
+          ) : (
+            <a
+              href={GetModelFileUrl(model.id, 'body', 'stl')}
+              download
+              className="self-start rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              {T('generate.downloadStl')}
+            </a>
+          )}
 
           <div className="flex flex-col gap-2">
             <h3 className="font-medium">{T('preview.title')}</h3>
             <p className="text-sm text-zinc-500">{T('preview.hint')}</p>
             <ModelPreview
               key={model.id}
-              stlUrl={GetModelFileUrl(model.id, 'body', 'stl')}
-              bodyColor={project.colors.terrainColors.terrain}
+              parts={partRoles.map((role) => ({
+                role,
+                url: GetModelFileUrl(model.id, role, 'stl'),
+                color: PartColor(role, project.colors),
+              }))}
               baseColor={project.colors.baseColor}
               sizeMm={model.stats.sizeMm}
               shape={model.stats.shape ?? 'square'}

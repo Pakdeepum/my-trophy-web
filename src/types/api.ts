@@ -117,9 +117,27 @@ export interface ApiErrorBody {
   details?: Record<string, unknown>;
 }
 
-export type ModelFileRole = 'body' | 'route' | 'terrain' | 'water' | 'snow' | 'vegetation';
+/**
+ * Roles of model parts (one color each).
+ */
+export type ModelPartRole = 'body' | 'route' | 'terrain' | 'water' | 'snow' | 'vegetation';
 
-export type ModelFileFormat = 'stl';
+/**
+ * Part roles plus the bundles: `model` (3MF) and `parts` (STL ZIP).
+ */
+export type ModelFileRole = ModelPartRole | 'model' | 'parts';
+
+export type ModelFileFormat = 'stl' | '3mf' | 'zip';
+
+/**
+ * One printable part of a model. Its STL is `<role>.stl`.
+ */
+export interface ModelPart {
+  role: ModelPartRole;
+  color: string;
+  triangleCount: number;
+  volumeMm3: number;
+}
 
 /**
  * One generated model file.
@@ -147,6 +165,9 @@ export interface ModelStats {
   minElevationM: number;
   maxElevationM: number;
   elapsedMs: number;
+  // Missing on models generated before P4 (body only)
+  routeLengthMm?: number;
+  routePointCount?: number;
 }
 
 /**
@@ -157,6 +178,8 @@ export interface ModelRecord {
   projectId: string;
   configHash: string;
   files: ModelFile[];
+  // Missing on models generated before P4
+  parts?: ModelPart[];
   triangleCount: number;
   stats: ModelStats;
   status: 'ready' | 'failed';

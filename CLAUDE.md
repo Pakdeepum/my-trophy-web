@@ -53,8 +53,14 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `RouteMap` draws `project.frameOutline` (backend GeoJSON) under the route and refits when it changes.
 - `src/lib/frameShape.ts`: a preview-only copy of the unit outline math, used for the plinth shape. Keep it in sync with `MyTrophyService/libs/common/src/frame-outline.ts`.
 
+**Built in P4:**
+- `ModelPreview` takes `parts: { role, url, color }[]`. It loads one STL per part and colors each. STLs reload only when the files change; a color change only re-renders.
+- `src/lib/partColors.ts` (`PartColor`): body uses the terrain color, the route uses the route color, and a terrain type falls back to the terrain color.
+- `GenerateSection` shows the parts with color swatches and the route length, and offers "Download 3MF" and "Download STL parts (ZIP)". Models from before P4 fall back to the `body.stl` link.
+- When a P4 model has no route part, it shows the `generate.routeMissing` notice.
+
 **Planned:**
-- `src/components/forms/ColorForm.tsx`
+- `src/components/forms/ColorForm.tsx` (P5, with the 4-color limit)
 
 **Code style:** the user's editor formats files with double quotes. Use double quotes in new or fully rewritten files.
 
