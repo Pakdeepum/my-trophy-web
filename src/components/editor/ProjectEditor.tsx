@@ -8,6 +8,7 @@ import { LoadingIndicator } from "@/components/common/LoadingIndicator";
 import { GenerateSection } from "@/components/editor/GenerateSection";
 import { AreaForm } from "@/components/forms/AreaForm";
 import { BuildingsForm } from "@/components/forms/BuildingsForm";
+import { ColorForm } from "@/components/forms/ColorForm";
 import { FrameForm } from "@/components/forms/FrameForm";
 import { BuildingsStatus } from "@/components/map/BuildingsStatus";
 import { useWording } from "@/components/wording/WordingProvider";
@@ -36,7 +37,7 @@ type EditorState =
 
 /**
  * Project editor: summary, map with frame outline, padding and buildings,
- * frame and exaggeration settings, then generate and download.
+ * frame and exaggeration settings, colors, then generate and download.
  */
 export function ProjectEditor({ projectId }: { projectId: string }) {
   const { T, language } = useWording();
@@ -184,7 +185,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         />
         <BuildingsForm
           key={`buildings-${project.updatedAt}`}
-          enabled={project.buildings.enabled}
+          project={project}
           saving={savingSettings}
           onSave={HandleSaveSettings}
         />
@@ -193,6 +194,16 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{T("editor.section.frame")}</h2>
         <FrameForm
+          key={project.updatedAt}
+          project={project}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{T("editor.section.colors")}</h2>
+        <ColorForm
           key={project.updatedAt}
           project={project}
           saving={savingSettings}

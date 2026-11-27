@@ -15,6 +15,22 @@ export type FrameSizeMm = (typeof frameSizesMm)[number];
 export type ExaggerationMode = 'auto' | 'manual';
 
 /**
+ * Land-cover types, each with its own color. `terrain` is the default.
+ */
+export const terrainTypes = ['terrain', 'water', 'forest', 'green', 'urban', 'snow'] as const;
+
+export type TerrainType = (typeof terrainTypes)[number];
+
+export type TerrainColors = Record<TerrainType, string>;
+
+/**
+ * Selectable limits for the number of distinct print colors (filament slots).
+ */
+export const colorLimits = [4, 7] as const;
+
+export type ColorLimit = (typeof colorLimits)[number];
+
+/**
  * Allowed ranges for user settings (same as the backend).
  */
 export const projectSettingLimits = {
@@ -51,6 +67,13 @@ export interface ProjectChanges {
   terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
   route?: { widthMm?: number };
   buildings?: { enabled?: boolean };
+  colors?: {
+    baseColor?: string;
+    routeColor?: string;
+    buildingColor?: string;
+    terrainColors?: Partial<TerrainColors>;
+    maxColors?: ColorLimit;
+  };
 }
 
 export type GpxSource = 'track' | 'route';
@@ -90,7 +113,8 @@ export interface ProjectView {
     baseColor: string;
     routeColor: string;
     buildingColor: string;
-    terrainColors: { terrain: string; water?: string; snow?: string; vegetation?: string };
+    terrainColors: TerrainColors;
+    maxColors: ColorLimit;
   };
   createdAt: string;
   updatedAt: string;
@@ -165,16 +189,14 @@ export interface ApiErrorBody {
 }
 
 /**
- * Roles of model parts (one color each).
+ * Roles of model parts: the body (the `terrain` type), the route, the
+ * buildings, or one other terrain type.
  */
 export type ModelPartRole =
   | 'body'
   | 'route'
   | 'buildings'
-  | 'terrain'
-  | 'water'
-  | 'snow'
-  | 'vegetation';
+  | Exclude<TerrainType, 'terrain'>;
 
 /**
  * Part roles plus the bundles: `model` (3MF) and `parts` (STL ZIP).
