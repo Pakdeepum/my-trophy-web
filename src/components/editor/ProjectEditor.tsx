@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ErrorNotice } from '@/components/common/ErrorNotice';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { GenerateSection } from '@/components/editor/GenerateSection';
 import { useWording } from '@/components/wording/WordingProvider';
 import { ApiError, GetProject, GetProjectRoute } from '@/lib/apiClient';
 import { GetErrorWordingKey } from '@/lib/errorWording';
@@ -127,6 +128,8 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         <h2 className="text-lg font-semibold">{T('editor.section.map')}</h2>
         <RouteMap route={route} />
       </section>
+
+      <GenerateSection project={project} />
     </div>
   );
 }

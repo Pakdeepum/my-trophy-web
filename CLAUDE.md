@@ -39,8 +39,14 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `src/components/editor/ProjectEditor.tsx`
 - `src/components/map/RouteMap.tsx`
 
+**Built in P2:**
+- `src/components/editor/GenerateSection.tsx`: generate button, latest model stats, STL download, Terrain Tiles attribution.
+- `src/components/preview/ModelPreview.tsx`:
+  - R3F canvas (`frameloop="demand"`) that loads the STL with `three/examples/jsm/loaders/STLLoader.js`.
+  - The STL is Z-up, so it is rotated −90° about X (north away from the camera).
+  - Mount it with `key={model.id}` so its state resets per model.
+
 **Planned:**
-- `src/components/preview/ModelPreview.tsx`
 - `src/components/forms/AreaForm.tsx`
 - `src/components/forms/FrameForm.tsx`
 - `src/components/forms/ColorForm.tsx`

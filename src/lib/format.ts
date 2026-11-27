@@ -25,6 +25,16 @@ export function FormatDateTime(isoDate: string, language: Language): string {
 }
 
 /**
+ * Number with a fixed count of decimals.
+ */
+export function FormatDecimal(value: number, language: Language, digits: number): string {
+  return new Intl.NumberFormat(localeByLanguage[language], {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+/**
  * Integer with thousands separators.
  */
 export function FormatCount(value: number, language: Language): string {

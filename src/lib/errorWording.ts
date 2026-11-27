@@ -8,6 +8,8 @@ const wordingKeyByCode: Record<string, string> = {
   NOT_FOUND: 'error.projectNotFound',
   SERVICE_UNAVAILABLE: 'error.serviceUnavailable',
   TIMEOUT: 'error.timeout',
+  TERRAIN_UNAVAILABLE: 'error.terrainUnavailable',
+  MODEL_FAILED: 'error.modelFailed',
 };
 
 /**

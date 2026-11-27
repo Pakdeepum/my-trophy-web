@@ -78,6 +78,49 @@ export interface ApiErrorBody {
   details?: Record<string, unknown>;
 }
 
+export type ModelFileRole = 'body' | 'route' | 'terrain' | 'water' | 'snow' | 'vegetation';
+
+export type ModelFileFormat = 'stl';
+
+/**
+ * One generated model file.
+ */
+export interface ModelFile {
+  role: ModelFileRole;
+  format: ModelFileFormat;
+  path: string;
+  bytes: number;
+}
+
+/**
+ * Facts about a generated model.
+ */
+export interface ModelStats {
+  sizeMm: number;
+  cellMm: number;
+  exaggeration: number;
+  reliefMm: number;
+  heightMm: number;
+  minElevationM: number;
+  maxElevationM: number;
+  elapsedMs: number;
+}
+
+/**
+ * Generated model as returned by the gateway.
+ */
+export interface ModelRecord {
+  id: string;
+  projectId: string;
+  configHash: string;
+  files: ModelFile[];
+  triangleCount: number;
+  stats: ModelStats;
+  status: 'ready' | 'failed';
+  error?: string;
+  createdAt: string;
+}
+
 /**
  * GPX upload rules (same as the backend).
  */

@@ -1,0 +1,179 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { ErrorNotice } from '@/components/common/ErrorNotice';
+import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { useWording } from '@/components/wording/WordingProvider';
+import { GenerateModel, GetModelFileUrl, ListModels } from '@/lib/apiClient';
+import { GetErrorWordingKey } from '@/lib/errorWording';
+import { FormatCount, FormatDateTime, FormatDecimal } from '@/lib/format';
+import type { ModelRecord, ProjectView } from '@/types/api';
+
+// three.js needs the browser; load the preview on the client only (also code-splits it)
+const ModelPreview = dynamic(
+  () => import('@/components/preview/ModelPreview').then((module) => module.ModelPreview),
+  { ssr: false, loading: () => <LoadingIndicator /> },
+);
+
+const terrainTilesAttributionUrl =
+  'https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
+
+type ModelState =
+  | { status: 'loading' }
+  | { status: 'error'; errorKey: string }
+  | { status: 'ready'; model: ModelRecord | null };
+
+/**
+ * Generate a model, show the latest one in 3D, and offer the STL download.
+ */
+export function GenerateSection({ project }: { project: ProjectView }) {
+  const { T, language } = useWording();
+  const [modelState, setModelState] = useState<ModelState>({ status: 'loading' });
+  const [reloadKey, setReloadKey] = useState(0);
+  const [generating, setGenerating] = useState(false);
+  const [generateErrorKey, setGenerateErrorKey] = useState<string | null>(null);
+
+  // Load the latest model; state is set only in promise callbacks
+  useEffect(() => {
+    let cancelled = false;
+
+    ListModels(project.id).then(
+      (models) => {
+        if (!cancelled) {
+          setModelState({ status: 'ready', model: models[0] ?? null });
+        }
+      },
+      (error: unknown) => {
+        if (!cancelled) {
+          setModelState({ status: 'error', errorKey: GetErrorWordingKey(error) });
+        }
+      },
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [project.id, reloadKey]);
+
+  /**
+   * Load the model list again after an error.
+   */
+  function HandleRetry() {
+    setModelState({ status: 'loading' });
+    setReloadKey((key) => key + 1);
+  }
+
+  /**
+   * Generate a new model and show it.
+   */
+  async function HandleGenerate() {
+    setGenerating(true);
+    setGenerateErrorKey(null);
+
+    try {
+      const model = await GenerateModel(project.id);
+
+      setModelState({ status: 'ready', model });
+    } catch (error) {
+      setGenerateErrorKey(GetErrorWordingKey(error));
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  const model = modelState.status === 'ready' ? modelState.model : null;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">{T('editor.section.generate')}</h2>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={HandleGenerate}
+          disabled={generating || modelState.status === 'loading'}
+          className="rounded bg-zinc-900 px-4 py-2 text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          {model ? T('generate.again') : T('generate.button')}
+        </button>
+
+        {generating && (
+          <span className="flex items-center gap-2 text-sm text-zinc-500" role="status">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700" />
+            {T('generate.running')}
+          </span>
+        )}
+      </div>
+
+      {generateErrorKey && <ErrorNotice wordingKey={generateErrorKey} />}
+
+      {modelState.status === 'loading' && <LoadingIndicator />}
+
+      {modelState.status === 'error' && (
+        <ErrorNotice wordingKey={modelState.errorKey} onRetry={HandleRetry} />
+      )}
+
+      {modelState.status === 'ready' && !model && (
+        <p className="text-zinc-500">{T('generate.empty')}</p>
+      )}
+
+      {model && (
+        <div className="flex flex-col gap-4">
+          <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <div className="flex gap-1">
+              <dt>{T('generate.size')}:</dt>
+              <dd>
+                {model.stats.sizeMm} × {model.stats.sizeMm} {T('unit.mm')}
+              </dd>
+            </div>
+            <div className="flex gap-1">
+              <dt>{T('generate.height')}:</dt>
+              <dd>
+                {FormatDecimal(model.stats.heightMm, language, 1)} {T('unit.mm')}
+              </dd>
+            </div>
+            <div className="flex gap-1">
+              <dt>{T('generate.exaggeration')}:</dt>
+              <dd>×{FormatDecimal(model.stats.exaggeration, language, 2)}</dd>
+            </div>
+            <div className="flex gap-1">
+              <dt>{T('generate.triangles')}:</dt>
+              <dd>{FormatCount(model.triangleCount, language)}</dd>
+            </div>
+            <div className="flex gap-1">
+              <dt>{T('generate.createdAt')}:</dt>
+              <dd>{FormatDateTime(model.createdAt, language)}</dd>
+            </div>
+          </dl>
+
+          <a
+            href={GetModelFileUrl(model.id, 'body', 'stl')}
+            download
+            className="self-start rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
+            {T('generate.downloadStl')}
+          </a>
+
+          <div className="flex flex-col gap-2">
+            <h3 className="font-medium">{T('preview.title')}</h3>
+            <p className="text-sm text-zinc-500">{T('preview.hint')}</p>
+            <ModelPreview
+              key={model.id}
+              stlUrl={GetModelFileUrl(model.id, 'body', 'stl')}
+              bodyColor={project.colors.terrainColors.terrain}
+              baseColor={project.colors.baseColor}
+              sizeMm={model.stats.sizeMm}
+            />
+          </div>
+        </div>
+      )}
+
+      <p className="text-xs text-zinc-500">
+        <a href={terrainTilesAttributionUrl} target="_blank" rel="noreferrer" className="hover:underline">
+          {T('attribution.terrainTiles')}
+        </a>
+      </p>
+    </section>
+  );
+}

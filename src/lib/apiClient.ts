@@ -1,6 +1,9 @@
 import {
   gpxUpload,
   type ApiErrorBody,
+  type ModelFileFormat,
+  type ModelFileRole,
+  type ModelRecord,
   type ProjectView,
   type RouteFeature,
   type WordingMap,
@@ -25,13 +28,13 @@ export class ApiError extends Error {
 }
 
 /**
- * Call the gateway and parse JSON. Non-2xx responses throw ApiError.
+ * Call a URL. Network failures and non-2xx responses throw ApiError.
  */
-async function RequestJson<T>(path: string, init?: RequestInit): Promise<T> {
+async function Request(url: string, init?: RequestInit): Promise<Response> {
   let response: Response;
 
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, { cache: 'no-store', ...init });
+    response = await fetch(url, { cache: 'no-store', ...init });
   } catch {
     throw new ApiError(0, 'NETWORK', 'Cannot reach the server');
   }
@@ -45,6 +48,15 @@ async function RequestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
     throw new ApiError(response.status, body?.code ?? fallbackCode, message);
   }
+
+  return response;
+}
+
+/**
+ * Call the gateway and parse JSON.
+ */
+async function RequestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await Request(`${apiBaseUrl}${path}`, init);
 
   return (await response.json()) as T;
 }
@@ -91,4 +103,40 @@ export function CreateProject(file: File, name?: string): Promise<ProjectView> {
   }
 
   return RequestJson<ProjectView>('/projects', { method: 'POST', body: form });
+}
+
+/**
+ * Generate a 3D model for a project (synchronous, up to about a minute).
+ */
+export function GenerateModel(projectId: string): Promise<ModelRecord> {
+  return RequestJson<ModelRecord>(`/projects/${encodeURIComponent(projectId)}/models`, {
+    method: 'POST',
+  });
+}
+
+/**
+ * Models of a project, newest first.
+ */
+export function ListModels(projectId: string): Promise<ModelRecord[]> {
+  return RequestJson<ModelRecord[]>(`/projects/${encodeURIComponent(projectId)}/models`);
+}
+
+/**
+ * Download URL of a model file.
+ */
+export function GetModelFileUrl(
+  modelId: string,
+  role: ModelFileRole,
+  format: ModelFileFormat,
+): string {
+  return `${apiBaseUrl}/models/${encodeURIComponent(modelId)}/files/${role}.${format}`;
+}
+
+/**
+ * Fetch a model file as bytes (for the 3D preview).
+ */
+export async function FetchModelFile(url: string): Promise<ArrayBuffer> {
+  const response = await Request(url);
+
+  return response.arrayBuffer();
 }
