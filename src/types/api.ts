@@ -138,7 +138,7 @@ export interface ProjectView {
     minThicknessMm: number;
     cellMm: number;
   };
-  route: { widthMm: number; heightMm: number };
+  route: { widthMm: number };
   buildings: { enabled: boolean };
   roads: { enabled: boolean };
   colors: {

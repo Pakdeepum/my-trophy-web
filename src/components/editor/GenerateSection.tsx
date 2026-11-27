@@ -22,11 +22,6 @@ const terrainTilesAttributionUrl =
 const osmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
 const worldCoverUrl = 'https://esa-worldcover.org/';
 
-/**
- * Roles of the terrain color parts (from ESA WorldCover).
- */
-const landCoverRoles: ModelPartRole[] = ['water', 'forest', 'green', 'urban', 'snow'];
-
 type ModelState =
   | { status: 'loading' }
   | { status: 'error'; errorKey: string }
@@ -144,7 +139,6 @@ export function GenerateSection({
   const hasBuildings = printedRoles.includes('buildings');
   const roadsMissing = model?.stats.roadCount === 0;
   const hasRoads = printedRoles.includes('roads');
-  const hasLandCover = printedRoles.some((role) => landCoverRoles.includes(role));
   const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
 
   return (
@@ -341,11 +335,10 @@ export function GenerateSection({
         <a href={terrainTilesAttributionUrl} target="_blank" rel="noreferrer" className="hover:underline">
           {T('attribution.terrainTiles')}
         </a>
-        {hasLandCover && (
-          <a href={worldCoverUrl} target="_blank" rel="noreferrer" className="hover:underline">
-            {T('attribution.worldCover')}
-          </a>
-        )}
+        {/* Every model reads WorldCover: water is always its own region */}
+        <a href={worldCoverUrl} target="_blank" rel="noreferrer" className="hover:underline">
+          {T('attribution.worldCover')}
+        </a>
         {hasBuildings && (
           <a href={osmCopyrightUrl} target="_blank" rel="noreferrer" className="hover:underline">
             {T('attribution.osmBuildings')}

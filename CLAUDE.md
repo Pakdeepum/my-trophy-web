@@ -75,7 +75,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `src/lib/printColors.ts`: a copy of the backend print color rules (`PrintSlots`, `CountPrintColors`, `ExcessPrintColors`, `WorsensColorLimit`). Keep it in sync with `MyTrophyService/libs/common/src/print-colors.ts`.
 - `src/lib/partColors.ts` (`PartColor`): the hex of the slot's catalog filament (the body uses the `terrain` slot). Used only for models from before P4, which have no stored parts.
 - `ProjectEditor` loads the catalog with `GetFilaments()` (`GET /api/filaments`) together with the project and the route.
-- `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (when the model has a terrain color part) and OSM roads attributions.
+- `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
 **Built in P6 (base):**
@@ -94,7 +94,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 ## Rules
 
-- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0) when a model has a terrain color part, and OpenStreetMap buildings and roads (ODbL) wherever they are shown or printed.
+- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0) with every model, and OpenStreetMap buildings and roads (ODbL) wherever they are shown or printed.
 - Map and three.js components are client-only (`"use client"`; use dynamic import where SSR breaks them).
 - Core function first. Keep styling minimal until the flow works end to end.
 
