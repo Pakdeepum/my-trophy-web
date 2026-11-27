@@ -233,9 +233,10 @@ export type ModelPartRole =
   | Exclude<TerrainType, 'terrain'>;
 
 /**
- * Part roles plus the bundles: `model` (3MF) and `parts` (STL ZIP).
+ * Part roles plus the base tray (`base.stl`, from P6 on) and the bundles:
+ * `model` (3MF) and `parts` (STL ZIP).
  */
-export type ModelFileRole = ModelPartRole | 'model' | 'parts';
+export type ModelFileRole = ModelPartRole | 'base' | 'model' | 'parts';
 
 export type ModelFileFormat = 'stl' | '3mf' | 'zip';
 
@@ -288,6 +289,19 @@ export interface ModelStats {
 }
 
 /**
+ * The base tray of a model (from P6 on): printed separately, no color. The
+ * terrain piece sits in its pocket, `pocketFloorMm` above the base bottom.
+ */
+export interface ModelBase {
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+  pocketFloorMm: number;
+  triangleCount: number;
+  volumeMm3: number;
+}
+
+/**
  * Generated model as returned by the gateway.
  */
 export interface ModelRecord {
@@ -297,6 +311,8 @@ export interface ModelRecord {
   files: ModelFile[];
   // Missing on models generated before P4
   parts?: ModelPart[];
+  // Missing on models generated before P6
+  base?: ModelBase;
   triangleCount: number;
   stats: ModelStats;
   status: 'ready' | 'failed';

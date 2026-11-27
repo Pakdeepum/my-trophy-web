@@ -22,6 +22,15 @@ export interface PreviewPart {
 }
 
 /**
+ * The real base tray of a model (from P6 on): its STL URL and how high the
+ * pocket floor is, so the terrain piece sits down in the pocket.
+ */
+export interface PreviewBase {
+  url: string;
+  pocketFloorMm: number;
+}
+
+/**
  * A loaded part. Its color comes from the current props.
  */
 interface LoadedPart {
@@ -32,7 +41,7 @@ interface LoadedPart {
 type PreviewState =
   | { status: "loading" }
   | { status: "error"; errorKey: string }
-  | { status: "ready"; parts: LoadedPart[] };
+  | { status: "ready"; parts: LoadedPart[]; base: BufferGeometry | null };
 
 const plinthHeightMm = 8;
 const plinthMarginRatio = 0.06;
@@ -40,17 +49,20 @@ const plinthMarginRatio = 0.06;
 /**
  * 3D preview of a generated model. Each part (terrain, route, …) is loaded from
  * its own STL and shown in its color; all parts share one coordinate frame.
- * The model sits on a plinth in the base color, in the same shape as the frame
- * (preview only; the real base is separate).
+ * The terrain piece sits in the real base tray, in the base color, when the
+ * model has one (from P6 on); older models sit on a preview-only plinth in
+ * the frame shape.
  * Give it a new `key` per model so state resets without setting state in an effect.
  */
 export function ModelPreview({
   parts,
+  base,
   baseColor,
   sizeMm,
   shape,
 }: {
   parts: PreviewPart[];
+  base?: PreviewBase;
   baseColor: string;
   sizeMm: number;
   shape: FrameShape;
@@ -66,31 +78,44 @@ export function ModelPreview({
 
   // Reload only when the files change (compared by value; the parent builds a
   // new array on every render). A color change only re-renders.
-  const filesKey = JSON.stringify(parts.map(({ role, url }) => ({ role, url })));
+  const filesKey = JSON.stringify({
+    parts: parts.map(({ role, url }) => ({ role, url })),
+    baseUrl: base?.url ?? null,
+  });
   const colorByRole = new Map(parts.map((part) => [part.role, part.color]));
 
   // Download and parse every STL; state is set only in promise callbacks
   useEffect(() => {
     let cancelled = false;
     let loaded: LoadedPart[] = [];
-    const requested = JSON.parse(filesKey) as Array<Omit<PreviewPart, "color">>;
+    let loadedBase: BufferGeometry | null = null;
+    const requested = JSON.parse(filesKey) as {
+      parts: Array<Omit<PreviewPart, "color">>;
+      baseUrl: string | null;
+    };
+    const urls = [
+      ...requested.parts.map((part) => part.url),
+      ...(requested.baseUrl ? [requested.baseUrl] : []),
+    ];
 
-    Promise.all(requested.map((part) => FetchModelFile(part.url))).then(
+    Promise.all(urls.map((url) => FetchModelFile(url))).then(
       (buffers) => {
         const loader = new STLLoader();
 
-        loaded = requested.map((part, index) => ({
+        loaded = requested.parts.map((part, index) => ({
           role: part.role,
           geometry: loader.parse(buffers[index]),
         }));
+        loadedBase = requested.baseUrl ? loader.parse(buffers[requested.parts.length]) : null;
 
         if (cancelled) {
           loaded.forEach((part) => part.geometry.dispose());
+          loadedBase?.dispose();
 
           return;
         }
 
-        setPreviewState({ status: "ready", parts: loaded });
+        setPreviewState({ status: "ready", parts: loaded, base: loadedBase });
       },
       (error: unknown) => {
         if (!cancelled) {
@@ -102,6 +127,7 @@ export function ModelPreview({
     return () => {
       cancelled = true;
       loaded.forEach((part) => part.geometry.dispose());
+      loadedBase?.dispose();
     };
   }, [filesKey]);
 
@@ -135,10 +161,17 @@ export function ModelPreview({
               <meshStandardMaterial color={colorByRole.get(part.role) ?? baseColor} flatShading />
             </mesh>
           ))}
-          <mesh position={[0, 0, -plinthHeightMm - 0.05]}>
-            <extrudeGeometry args={[plinthShape, { depth: plinthHeightMm, bevelEnabled: false }]} />
-            <meshStandardMaterial color={baseColor} />
-          </mesh>
+          {previewState.base && base ? (
+            // The terrain bottom (z = 0) rests on the pocket floor
+            <mesh geometry={previewState.base} position={[0, 0, -base.pocketFloorMm]}>
+              <meshStandardMaterial color={baseColor} flatShading />
+            </mesh>
+          ) : (
+            <mesh position={[0, 0, -plinthHeightMm - 0.05]}>
+              <extrudeGeometry args={[plinthShape, { depth: plinthHeightMm, bevelEnabled: false }]} />
+              <meshStandardMaterial color={baseColor} />
+            </mesh>
+          )}
         </group>
 
         <OrbitControls makeDefault />

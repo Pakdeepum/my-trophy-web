@@ -230,6 +230,16 @@ export function GenerateSection({
               <dt>{T('generate.exaggeration')}:</dt>
               <dd>×{FormatDecimal(model.stats.exaggeration, language, 2)}</dd>
             </div>
+            {model.base && (
+              <div className="flex gap-1">
+                <dt>{T('generate.base')}:</dt>
+                <dd>
+                  {FormatDecimal(model.base.widthMm, language, 1)} ×{' '}
+                  {FormatDecimal(model.base.depthMm, language, 1)} ×{' '}
+                  {FormatDecimal(model.base.heightMm, language, 1)} {T('unit.mm')}
+                </dd>
+              </div>
+            )}
             {model.stats.routeLengthMm !== undefined && (
               <div className="flex gap-1">
                 <dt>{T('generate.routeLength')}:</dt>
@@ -311,6 +321,14 @@ export function GenerateSection({
                 url: GetModelFileUrl(model.id, part.role, 'stl'),
                 color: part.color,
               }))}
+              base={
+                model.base && HasFile(model, 'base', 'stl')
+                  ? {
+                      url: GetModelFileUrl(model.id, 'base', 'stl'),
+                      pocketFloorMm: model.base.pocketFloorMm,
+                    }
+                  : undefined
+              }
               baseColor={project.palette.base.hex}
               sizeMm={model.stats.sizeMm}
               shape={model.stats.shape ?? 'square'}
