@@ -27,7 +27,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse), size (100, 150, 200 mm) and route width (0.4–2.0 mm). Exaggeration: auto, or a manual value.
 3. **Buildings and roads:** on/off toggles, under the padding form.
 4. **Colors:** material (PLA or PETG), one catalog filament per slot (`terrain`, `water`, `forest`, `green`, `urban`, `snow`, route, buildings, roads, base) and the color limit (4 or 7). The limit counts distinct filaments over the whole print; the base does not count.
-5. **Generate:** call the API, then load each STL part in the preview and color it with the color stored in the model. Show the base color in the preview only.
+5. **Generate:** call the API, then load each STL part in the preview and color it with the color stored in the model. The terrain piece sits in the model's base tray (`base.stl`) shown in the base color (preview only; the printed base has no color).
 6. **Download:** 3MF, or the STL ZIP.
 
 ## Components
@@ -77,6 +77,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `ProjectEditor` loads the catalog with `GetFilaments()` (`GET /api/filaments`) together with the project and the route.
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (when the model has a terrain color part) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
+
+**Built in P6 (base):**
+- `ModelPreview` takes an optional `base: { url, pocketFloorMm }`. It loads `base.stl` with the parts and draws it at z = −`pocketFloorMm`, so the terrain bottom rests on the pocket floor. Without a base (models from before P6) it draws the preview-only plinth.
+- `GenerateSection` passes the base when `model.base` exists and `base.stl` is listed, and shows the base size (`generate.base`). The download buttons are unchanged; the base is inside the 3MF and the ZIP.
 
 **Code style:** the user's editor formats files with double quotes. Use double quotes in new or fully rewritten files.
 
