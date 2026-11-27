@@ -50,6 +50,7 @@ export interface ProjectChanges {
   area?: { paddingPct?: number };
   terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
   route?: { widthMm?: number };
+  buildings?: { enabled?: boolean };
 }
 
 export type GpxSource = 'track' | 'route';
@@ -84,9 +85,11 @@ export interface ProjectView {
     cellMm: number;
   };
   route: { widthMm: number; heightMm: number };
+  buildings: { enabled: boolean };
   colors: {
     baseColor: string;
     routeColor: string;
+    buildingColor: string;
     terrainColors: { terrain: string; water?: string; snow?: string; vegetation?: string };
   };
   createdAt: string;
@@ -109,6 +112,46 @@ export interface RouteFeature {
   bbox: Bbox;
   geometry: { type: 'LineString'; coordinates: LonLat[] };
   properties: { projectId: string; distanceMeters: number; pointCount: number };
+}
+
+/**
+ * Where a building height came from.
+ */
+export type BuildingHeightSource = 'height' | 'levels' | 'default';
+
+/**
+ * One printable building footprint (outer ring counter-clockwise, holes clockwise).
+ */
+export interface BuildingFeature {
+  type: 'Feature';
+  geometry: { type: 'Polygon'; coordinates: LonLat[][] };
+  properties: { osmId: string; heightM: number; heightSource: BuildingHeightSource };
+}
+
+/**
+ * Printable OSM buildings of a project area, from GET /api/projects/:id/buildings.
+ * The model uses the same file, so the map shows what prints.
+ */
+export interface BuildingLayer {
+  type: 'FeatureCollection';
+  features: BuildingFeature[];
+  meta: {
+    version: 1;
+    layerId: string;
+    fetchedAt: string | null;
+    area: {
+      centerLat: number;
+      centerLon: number;
+      sizeMeters: number;
+      shape: FrameShape;
+      sizeMm: FrameSizeMm;
+    };
+    keptCount: number;
+    droppedSmallCount: number;
+    droppedLimitCount: number;
+    skippedReason: 'areaTooLarge' | null;
+    attribution: string;
+  };
 }
 
 /**

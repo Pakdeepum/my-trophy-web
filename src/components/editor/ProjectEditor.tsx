@@ -7,7 +7,9 @@ import { ErrorNotice } from "@/components/common/ErrorNotice";
 import { LoadingIndicator } from "@/components/common/LoadingIndicator";
 import { GenerateSection } from "@/components/editor/GenerateSection";
 import { AreaForm } from "@/components/forms/AreaForm";
+import { BuildingsForm } from "@/components/forms/BuildingsForm";
 import { FrameForm } from "@/components/forms/FrameForm";
+import { BuildingsStatus } from "@/components/map/BuildingsStatus";
 import { useWording } from "@/components/wording/WordingProvider";
 import {
   ApiError,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/apiClient";
 import { GetErrorWordingKey } from "@/lib/errorWording";
 import { FormatCount, FormatDistanceKm } from "@/lib/format";
+import { useBuildingLayer } from "@/lib/useBuildingLayer";
 import type { ProjectChanges, ProjectView, RouteFeature } from "@/types/api";
 
 // maplibre needs the browser; load it on the client only (also code-splits it)
@@ -32,8 +35,8 @@ type EditorState =
   | { status: "ready"; project: ProjectView; route: RouteFeature };
 
 /**
- * Project editor: summary, map with frame outline and padding, frame and
- * exaggeration settings, then generate and download.
+ * Project editor: summary, map with frame outline, padding and buildings,
+ * frame and exaggeration settings, then generate and download.
  */
 export function ProjectEditor({ projectId }: { projectId: string }) {
   const { T, language } = useWording();
@@ -41,6 +44,9 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsErrorKey, setSettingsErrorKey] = useState<string | null>(null);
+  const buildingLayer = useBuildingLayer(
+    editorState.status === "ready" ? editorState.project : null,
+  );
 
   // Load project and route in parallel; state is set only in promise callbacks
   useEffect(() => {
@@ -159,11 +165,26 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{T("editor.section.map")}</h2>
-        <RouteMap route={route} frameOutline={project.frameOutline} />
+        <RouteMap
+          route={route}
+          frameOutline={project.frameOutline}
+          buildingsEnabled={project.buildings.enabled}
+          buildings={
+            buildingLayer.state.status === "ready" ? buildingLayer.state.layer : null
+          }
+          buildingColor={project.colors.buildingColor}
+        />
+        <BuildingsStatus state={buildingLayer.state} onRetry={buildingLayer.Retry} />
         <AreaForm
           key={project.updatedAt}
           paddingPct={project.area.paddingPct}
           frameOutline={project.frameOutline}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
+        <BuildingsForm
+          key={`buildings-${project.updatedAt}`}
+          enabled={project.buildings.enabled}
           saving={savingSettings}
           onSave={HandleSaveSettings}
         />

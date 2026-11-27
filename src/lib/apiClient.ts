@@ -1,6 +1,7 @@
 import {
   gpxUpload,
   type ApiErrorBody,
+  type BuildingLayer,
   type ModelFileFormat,
   type ModelFileRole,
   type ModelRecord,
@@ -95,6 +96,16 @@ export function GetProjectRoute(id: string): Promise<RouteFeature> {
 }
 
 /**
+ * Printable OSM buildings of a project area as GeoJSON (can take a while the
+ * first time, while the backend asks OpenStreetMap).
+ */
+export function GetProjectBuildings(id: string): Promise<BuildingLayer> {
+  return RequestJson<BuildingLayer>(
+    `/projects/${encodeURIComponent(id)}/buildings`,
+  );
+}
+
+/**
  * Upload a GPX file and create a project.
  */
 export function CreateProject(file: File, name?: string): Promise<ProjectView> {
@@ -111,7 +122,8 @@ export function CreateProject(file: File, name?: string): Promise<ProjectView> {
 }
 
 /**
- * Change frame, padding or exaggeration. Returns the updated project.
+ * Change frame, padding, exaggeration, route width or the buildings toggle.
+ * Returns the updated project.
  */
 export function UpdateProject(
   id: string,

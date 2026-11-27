@@ -9,6 +9,7 @@ const wordingKeyByCode: Record<string, string> = {
   SERVICE_UNAVAILABLE: 'error.serviceUnavailable',
   TIMEOUT: 'error.timeout',
   TERRAIN_UNAVAILABLE: 'error.terrainUnavailable',
+  BUILDINGS_UNAVAILABLE: 'error.buildingsUnavailable',
   MODEL_FAILED: 'error.modelFailed',
   INVALID_PAYLOAD: 'error.invalidInput',
 };
