@@ -1,0 +1,89 @@
+// Copied from MyTrophyService/libs/contracts. Keep in sync by hand for now.
+
+export type LonLat = [number, number];
+
+export type Bbox = [number, number, number, number];
+
+export type FrameShape = 'pentagon' | 'square' | 'hexagon' | 'circle' | 'ellipse';
+
+export type FrameSizeMm = 50 | 100 | 150;
+
+export type ExaggerationMode = 'auto' | 'manual';
+
+export type GpxSource = 'track' | 'route';
+
+export const languages = ['th', 'en'] as const;
+
+export type Language = (typeof languages)[number];
+
+export type WordingEntry = Record<Language, string>;
+
+export type WordingMap = Record<string, WordingEntry>;
+
+/**
+ * Project as returned by the gateway.
+ */
+export interface ProjectView {
+  id: string;
+  name: string;
+  gpxFileId: string;
+  area: {
+    centerLat: number;
+    centerLon: number;
+    sizeMeters: number;
+    paddingPct: number;
+  };
+  frame: { shape: FrameShape; sizeMm: FrameSizeMm };
+  terrain: {
+    exaggerationMode: ExaggerationMode;
+    exaggeration: number;
+    targetReliefMm: number;
+    minThicknessMm: number;
+    cellMm: number;
+  };
+  route: { widthMm: number; heightMm: number };
+  colors: {
+    baseColor: string;
+    routeColor: string;
+    terrainColors: { terrain: string; water?: string; snow?: string; vegetation?: string };
+  };
+  createdAt: string;
+  updatedAt: string;
+  routeSummary: {
+    originalName: string;
+    pointCount: number;
+    distanceMeters: number;
+    bbox: Bbox;
+    source: GpxSource;
+  };
+}
+
+/**
+ * Route of a project as a GeoJSON Feature.
+ */
+export interface RouteFeature {
+  type: 'Feature';
+  bbox: Bbox;
+  geometry: { type: 'LineString'; coordinates: LonLat[] };
+  properties: { projectId: string; distanceMeters: number; pointCount: number };
+}
+
+/**
+ * Body of every HTTP error from the gateway.
+ */
+export interface ApiErrorBody {
+  statusCode: number;
+  code?: string;
+  message: string | string[];
+  details?: Record<string, unknown>;
+}
+
+/**
+ * GPX upload rules (same as the backend).
+ */
+export const gpxUpload = {
+  fieldName: 'gpx',
+  extension: '.gpx',
+  maxBytes: 20 * 1024 * 1024,
+  maxNameLength: 120,
+} as const;

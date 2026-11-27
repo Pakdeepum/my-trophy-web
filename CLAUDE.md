@@ -29,9 +29,17 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 4. **Generate:** call the API, then load each STL part in the preview and color it. Show the base color in the preview only.
 5. **Download:** 3MF, or the STL ZIP.
 
-## Components (planned)
+## Components
 
+**Built in P1:**
+- `src/components/wording/WordingProvider.tsx`, `LanguageSwitch.tsx`
+- `src/components/layout/AppHeader.tsx`
+- `src/components/common/LoadingIndicator.tsx`, `ErrorNotice.tsx`
+- `src/components/projects/GpxUploadForm.tsx`, `ProjectList.tsx`
+- `src/components/editor/ProjectEditor.tsx`
 - `src/components/map/RouteMap.tsx`
+
+**Planned:**
 - `src/components/preview/ModelPreview.tsx`
 - `src/components/forms/AreaForm.tsx`
 - `src/components/forms/FrameForm.tsx`
@@ -39,9 +47,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 ## Wording (th/en)
 
-- Never hard-code UI text. Load wordings from `GET /api/wordings` and look up text by key.
-- The current language (`th` or `en`) is user-selectable.
-- Add new keys to `MyTrophyService/db/wordings.json`.
+- Never hard-code UI text. Use `const { T } = useWording()` and `T('key')`.
+- `WordingProvider` (in the root layout) loads `GET /api/wordings` once. Children always render but stay hidden until wordings load. Next validates every segment, so never stop rendering `children`.
+- The language (`th` default, or `en`) lives in `src/lib/languageStore.ts` (`localStorage` key `mytrophy.language`) and is read with `useSyncExternalStore`.
+- Add new keys to `MyTrophyService/seed/wordings.json`, then restart project-service.
+- Map API error codes to wording keys in `src/lib/errorWording.ts`.
 
 ## Rules
 
@@ -54,6 +64,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - Next.js 16 (Turbopack), React 19, Tailwind 4. `AGENTS.md` is written by `next dev`. Read it, and read the guides in `node_modules/next/dist/docs/` before using Next APIs that may have changed.
 - `next.config.ts` enables `cacheComponents` and `partialPrefetching` (scaffold defaults).
 - `react-map-gl` v8: import from `react-map-gl/maplibre`.
+- maplibre-gl 6 cannot find its worker after bundling. `scripts/copy-maplibre-worker.mjs` (run by `predev`/`prebuild`) copies it to `public/` (gitignored), and `RouteMap` calls `setWorkerUrl('/maplibre-gl-worker.mjs')`.
+- Data is fetched client-side in `useEffect`. Set state only in promise callbacks or event handlers, because the lint rule `react-hooks/set-state-in-effect` is an error.
+- Dynamic route params are runtime data under `cacheComponents`. Read them inside `<Suspense>` with `params.then(...)` (see `src/app/projects/[id]/page.tsx`).
+- `next/dynamic` with `ssr: false` works only inside client components.
+- Hidden routes stay mounted (Activity), so reset form state before `router.push`.
 
 ## Commands
 

@@ -20,6 +20,9 @@
 # production
 /build
 
+# maplibre worker copied by scripts/copy-maplibre-worker.mjs
+/public/maplibre-gl-worker.mjs
+
 # misc
 .DS_Store
 *.pem
