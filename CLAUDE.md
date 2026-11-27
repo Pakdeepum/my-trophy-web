@@ -25,9 +25,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 **Editor flow:**
 1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline. While buildings are on, draw the printable OSM buildings from the backend.
 2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse), size (100, 150, 200 mm) and route width (0.4–2.0 mm). Exaggeration: auto, or a manual value.
-3. **Colors:** one color for each terrain type (`terrain`, `water`, `snow`, `vegetation`), plus route color and base color. At most 4 terrain colors.
-4. **Generate:** call the API, then load each STL part in the preview and color it. Show the base color in the preview only.
-5. **Download:** 3MF, or the STL ZIP.
+3. **Buildings and roads:** on/off toggles, under the padding form.
+4. **Colors:** material (PLA or PETG), one catalog filament per slot (`terrain`, `water`, `forest`, `green`, `urban`, `snow`, route, buildings, roads, base) and the color limit (4 or 7). The limit counts distinct filaments over the whole print; the base does not count.
+5. **Generate:** call the API, then load each STL part in the preview and color it with the color stored in the model. Show the base color in the preview only.
+6. **Download:** 3MF, or the STL ZIP.
 
 ## Components
 
@@ -55,7 +56,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 **Built in P4:**
 - `ModelPreview` takes `parts: { role, url, color }[]`. It loads one STL per part and colors each. STLs reload only when the files change; a color change only re-renders.
-- `src/lib/partColors.ts` (`PartColor`): body uses the terrain color, the route uses the route color, and a terrain type falls back to the terrain color.
+- `src/lib/partColors.ts` (`PartColor`): body uses the terrain color, the route uses the route color, and a terrain type falls back to the terrain color. Changed in P5 (see below).
 - `GenerateSection` shows the parts with color swatches and the route length, and offers "Download 3MF" and "Download STL parts (ZIP)". Models from before P4 fall back to the `body.stl` link.
 - When a P4 model has no route part, it shows the `generate.routeMissing` notice.
 
@@ -64,11 +65,18 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `RouteMap` draws the layer as a 2D fill (`buildings-fill`, `buildings-line`) under the frame line and the route, in the building color. While buildings are on it hides the style's own building layers (`source-layer: building`), so the map shows only the buildings that print.
 - `src/components/map/BuildingsStatus.tsx`: loading, printable / too small / over limit counts, the "area too large" notice (over 40 km), errors with retry, and the ODbL link.
 - `src/components/forms/BuildingsForm.tsx`: the on/off toggle (draft + Apply, mounted with a `buildings-${updatedAt}` key).
-- `PartColor` gives the buildings part the building color. `GenerateSection` shows the building count, a notice when buildings were on but none printed, and the OSM attribution when the model has a buildings part.
+- `PartColor` gives the buildings part the building color (changed in P5). `GenerateSection` shows the building count, a notice when buildings were on but none printed, and the OSM attribution when the model has a buildings part.
 - The first load for an area can take 30–45 s (Overpass queue on the backend).
 
-**Planned:**
-- `src/components/forms/ColorForm.tsx` (P5, with the 4-color limit, and the building color)
+**Built in P5 (colors, terrain color parts, roads):**
+- `src/components/forms/ColorForm.tsx`: material, one filament per color slot, color limit (4 or 7), and the print filaments in use. Slots that share a filament print as one part. A change that puts the project further over its limit cannot be saved (`WorsensColorLimit`). While the material is being changed, the slots are locked and Apply sends only the material and the limit; the backend picks the closest filaments of the new material. Mounted with `key={project.updatedAt}`.
+- `src/components/forms/FilamentSelect.tsx`: custom dropdown with color swatches, grouped by brand and product line (a native select cannot show swatches). A slot lists the available filaments of the material, plus its current filament when that is no longer sold.
+- `src/components/forms/RoadsForm.tsx`: roads on/off (draft + Apply, mounted with a `roads-${updatedAt}` key), with the same color-limit pre-check. `BuildingsForm` has the pre-check too.
+- `src/lib/printColors.ts`: a copy of the backend print color rules (`PrintSlots`, `CountPrintColors`, `ExcessPrintColors`, `WorsensColorLimit`). Keep it in sync with `MyTrophyService/libs/common/src/print-colors.ts`.
+- `src/lib/partColors.ts` (`PartColor`): the hex of the slot's catalog filament (the body uses the `terrain` slot). Used only for models from before P4, which have no stored parts.
+- `ProjectEditor` loads the catalog with `GetFilaments()` (`GET /api/filaments`) together with the project and the route.
+- `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (when the model has a terrain color part) and OSM roads attributions.
+- Color regions and roads show in the 3D preview only, not on the map.
 
 **Code style:** the user's editor formats files with double quotes. Use double quotes in new or fully rewritten files.
 
@@ -82,7 +90,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 
 ## Rules
 
-- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0), and OpenStreetMap buildings (ODbL) wherever buildings are shown.
+- Show map and data attribution: OpenStreetMap/OpenFreeMap, AWS Terrain Tiles sources, ESA WorldCover (CC-BY 4.0) when a model has a terrain color part, and OpenStreetMap buildings and roads (ODbL) wherever they are shown or printed.
 - Map and three.js components are client-only (`"use client"`; use dynamic import where SSR breaks them).
 - Core function first. Keep styling minimal until the flow works end to end.
 
