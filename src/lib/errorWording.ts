@@ -10,6 +10,7 @@ const wordingKeyByCode: Record<string, string> = {
   TIMEOUT: 'error.timeout',
   TERRAIN_UNAVAILABLE: 'error.terrainUnavailable',
   MODEL_FAILED: 'error.modelFailed',
+  INVALID_PAYLOAD: 'error.invalidInput',
 };
 
 /**

@@ -4,11 +4,49 @@ export type LonLat = [number, number];
 
 export type Bbox = [number, number, number, number];
 
-export type FrameShape = 'pentagon' | 'square' | 'hexagon' | 'circle' | 'ellipse';
+export const frameShapes = ['pentagon', 'square', 'hexagon', 'circle', 'ellipse'] as const;
 
-export type FrameSizeMm = 50 | 100 | 150;
+export type FrameShape = (typeof frameShapes)[number];
+
+export const frameSizesMm = [50, 100, 150] as const;
+
+export type FrameSizeMm = (typeof frameSizesMm)[number];
 
 export type ExaggerationMode = 'auto' | 'manual';
+
+/**
+ * Allowed ranges for user settings (same as the backend).
+ */
+export const projectSettingLimits = {
+  minPaddingPct: 0,
+  maxPaddingPct: 100,
+  minExaggeration: 0.5,
+  maxExaggeration: 20,
+} as const;
+
+/**
+ * Frame cut outline on the map (GeoJSON Polygon Feature).
+ */
+export interface FrameOutlineFeature {
+  type: 'Feature';
+  bbox: Bbox;
+  geometry: { type: 'Polygon'; coordinates: LonLat[][] };
+  properties: {
+    shape: FrameShape;
+    sizeMm: FrameSizeMm;
+    widthMeters: number;
+    heightMeters: number;
+  };
+}
+
+/**
+ * Settings sent with PATCH /api/projects/:id. All fields optional.
+ */
+export interface ProjectChanges {
+  frame?: { shape?: FrameShape; sizeMm?: FrameSizeMm };
+  area?: { paddingPct?: number };
+  terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
+}
 
 export type GpxSource = 'track' | 'route';
 
@@ -56,6 +94,7 @@ export interface ProjectView {
     bbox: Bbox;
     source: GpxSource;
   };
+  frameOutline: FrameOutlineFeature;
 }
 
 /**
@@ -96,6 +135,10 @@ export interface ModelFile {
  * Facts about a generated model.
  */
 export interface ModelStats {
+  // Missing on models generated before P3 (square only)
+  shape?: FrameShape;
+  widthMm?: number;
+  depthMm?: number;
   sizeMm: number;
   cellMm: number;
   exaggeration: number;

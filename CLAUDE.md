@@ -46,10 +46,17 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
   - The STL is Z-up, so it is rotated −90° about X (north away from the camera).
   - Mount it with `key={model.id}` so its state resets per model.
 
+**Built in P3:**
+- `src/components/forms/AreaForm.tsx`: padding.
+- `src/components/forms/FrameForm.tsx`: shape, size, exaggeration (auto or manual).
+- Both forms keep a draft state and are mounted with `key={project.updatedAt}`, so they reset after a save with no effects. They save through `UpdateProject` (PATCH).
+- `RouteMap` draws `project.frameOutline` (backend GeoJSON) under the route and refits when it changes.
+- `src/lib/frameShape.ts`: a preview-only copy of the unit outline math, used for the plinth shape. Keep it in sync with `MyTrophyService/libs/common/src/frame-outline.ts`.
+
 **Planned:**
-- `src/components/forms/AreaForm.tsx`
-- `src/components/forms/FrameForm.tsx`
 - `src/components/forms/ColorForm.tsx`
+
+**Code style:** the user's editor formats files with double quotes. Use double quotes in new or fully rewritten files.
 
 ## Wording (th/en)
 

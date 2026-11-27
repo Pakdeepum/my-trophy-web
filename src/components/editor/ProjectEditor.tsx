@@ -1,36 +1,46 @@
-'use client';
+"use client";
 
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { ErrorNotice } from '@/components/common/ErrorNotice';
-import { LoadingIndicator } from '@/components/common/LoadingIndicator';
-import { GenerateSection } from '@/components/editor/GenerateSection';
-import { useWording } from '@/components/wording/WordingProvider';
-import { ApiError, GetProject, GetProjectRoute } from '@/lib/apiClient';
-import { GetErrorWordingKey } from '@/lib/errorWording';
-import { FormatCount, FormatDistanceKm } from '@/lib/format';
-import type { ProjectView, RouteFeature } from '@/types/api';
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ErrorNotice } from "@/components/common/ErrorNotice";
+import { LoadingIndicator } from "@/components/common/LoadingIndicator";
+import { GenerateSection } from "@/components/editor/GenerateSection";
+import { AreaForm } from "@/components/forms/AreaForm";
+import { FrameForm } from "@/components/forms/FrameForm";
+import { useWording } from "@/components/wording/WordingProvider";
+import {
+  ApiError,
+  GetProject,
+  GetProjectRoute,
+  UpdateProject,
+} from "@/lib/apiClient";
+import { GetErrorWordingKey } from "@/lib/errorWording";
+import { FormatCount, FormatDistanceKm } from "@/lib/format";
+import type { ProjectChanges, ProjectView, RouteFeature } from "@/types/api";
 
 // maplibre needs the browser; load it on the client only (also code-splits it)
 const RouteMap = dynamic(
-  () => import('@/components/map/RouteMap').then((module) => module.RouteMap),
+  () => import("@/components/map/RouteMap").then((module) => module.RouteMap),
   { ssr: false, loading: () => <LoadingIndicator /> },
 );
 
 type EditorState =
-  | { status: 'loading' }
-  | { status: 'notFound' }
-  | { status: 'error'; errorKey: string }
-  | { status: 'ready'; project: ProjectView; route: RouteFeature };
+  | { status: "loading" }
+  | { status: "notFound" }
+  | { status: "error"; errorKey: string }
+  | { status: "ready"; project: ProjectView; route: RouteFeature };
 
 /**
- * Project editor. P1 shows the project summary and the route on the map.
+ * Project editor: summary, map with frame outline and padding, frame and
+ * exaggeration settings, then generate and download.
  */
 export function ProjectEditor({ projectId }: { projectId: string }) {
   const { T, language } = useWording();
-  const [editorState, setEditorState] = useState<EditorState>({ status: 'loading' });
+  const [editorState, setEditorState] = useState<EditorState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsErrorKey, setSettingsErrorKey] = useState<string | null>(null);
 
   // Load project and route in parallel; state is set only in promise callbacks
   useEffect(() => {
@@ -39,7 +49,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
     Promise.all([GetProject(projectId), GetProjectRoute(projectId)]).then(
       ([project, route]) => {
         if (!cancelled) {
-          setEditorState({ status: 'ready', project, route });
+          setEditorState({ status: "ready", project, route });
         }
       },
       (error: unknown) => {
@@ -52,8 +62,8 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
 
         setEditorState(
           notFound
-            ? { status: 'notFound' }
-            : { status: 'error', errorKey: GetErrorWordingKey(error) },
+            ? { status: "notFound" }
+            : { status: "error", errorKey: GetErrorWordingKey(error) },
         );
       },
     );
@@ -67,21 +77,41 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
    * Load again after an error.
    */
   function HandleRetry() {
-    setEditorState({ status: 'loading' });
+    setEditorState({ status: "loading" });
     setReloadKey((key) => key + 1);
+  }
+
+  /**
+   * Save settings and show the updated project (new outline, new area).
+   */
+  async function HandleSaveSettings(changes: ProjectChanges) {
+    setSavingSettings(true);
+    setSettingsErrorKey(null);
+
+    try {
+      const project = await UpdateProject(projectId, changes);
+
+      setEditorState((current) =>
+        current.status === "ready" ? { ...current, project } : current,
+      );
+    } catch (error) {
+      setSettingsErrorKey(GetErrorWordingKey(error));
+    } finally {
+      setSavingSettings(false);
+    }
   }
 
   const backLink = (
     <Link href="/" className="text-sm text-zinc-500 hover:underline">
-      ← {T('editor.back')}
+      ← {T("editor.back")}
     </Link>
   );
 
-  if (editorState.status === 'loading') {
+  if (editorState.status === "loading") {
     return <LoadingIndicator />;
   }
 
-  if (editorState.status === 'notFound') {
+  if (editorState.status === "notFound") {
     return (
       <div className="flex flex-col gap-4">
         {backLink}
@@ -90,7 +120,7 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
     );
   }
 
-  if (editorState.status === 'error') {
+  if (editorState.status === "error") {
     return (
       <div className="flex flex-col gap-4">
         {backLink}
@@ -108,28 +138,48 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         <h1 className="text-2xl font-semibold">{project.name}</h1>
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
           <div className="flex gap-1">
-            <dt>{T('project.sourceFile')}:</dt>
+            <dt>{T("project.sourceFile")}:</dt>
             <dd>{project.routeSummary.originalName}</dd>
           </div>
           <div className="flex gap-1">
-            <dt>{T('project.distance')}:</dt>
+            <dt>{T("project.distance")}:</dt>
             <dd>
-              {FormatDistanceKm(project.routeSummary.distanceMeters, language)} {T('unit.km')}
+              {FormatDistanceKm(project.routeSummary.distanceMeters, language)}{" "}
+              {T("unit.km")}
             </dd>
           </div>
           <div className="flex gap-1">
-            <dt>{T('project.points')}:</dt>
+            <dt>{T("project.points")}:</dt>
             <dd>{FormatCount(project.routeSummary.pointCount, language)}</dd>
           </div>
         </dl>
       </div>
 
+      {settingsErrorKey && <ErrorNotice wordingKey={settingsErrorKey} />}
+
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{T('editor.section.map')}</h2>
-        <RouteMap route={route} />
+        <h2 className="text-lg font-semibold">{T("editor.section.map")}</h2>
+        <RouteMap route={route} frameOutline={project.frameOutline} />
+        <AreaForm
+          key={project.updatedAt}
+          paddingPct={project.area.paddingPct}
+          frameOutline={project.frameOutline}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
       </section>
 
-      <GenerateSection project={project} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{T("editor.section.frame")}</h2>
+        <FrameForm
+          key={project.updatedAt}
+          project={project}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
+      </section>
+
+      <GenerateSection project={project} settingsSaving={savingSettings} />
     </div>
   );
 }

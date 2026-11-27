@@ -26,8 +26,15 @@ type ModelState =
 
 /**
  * Generate a model, show the latest one in 3D, and offer the STL download.
+ * Older models are kept; a hint shows when settings changed after the model.
  */
-export function GenerateSection({ project }: { project: ProjectView }) {
+export function GenerateSection({
+  project,
+  settingsSaving,
+}: {
+  project: ProjectView;
+  settingsSaving: boolean;
+}) {
   const { T, language } = useWording();
   const [modelState, setModelState] = useState<ModelState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
@@ -83,6 +90,7 @@ export function GenerateSection({ project }: { project: ProjectView }) {
   }
 
   const model = modelState.status === 'ready' ? modelState.model : null;
+  const outdated = model !== null && model.createdAt < project.updatedAt;
 
   return (
     <section className="flex flex-col gap-4">
@@ -92,7 +100,7 @@ export function GenerateSection({ project }: { project: ProjectView }) {
         <button
           type="button"
           onClick={HandleGenerate}
-          disabled={generating || modelState.status === 'loading'}
+          disabled={generating || settingsSaving || modelState.status === 'loading'}
           className="rounded bg-zinc-900 px-4 py-2 text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
         >
           {model ? T('generate.again') : T('generate.button')}
@@ -120,11 +128,23 @@ export function GenerateSection({ project }: { project: ProjectView }) {
 
       {model && (
         <div className="flex flex-col gap-4">
+          {outdated && (
+            <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {T('generate.outdated')}
+            </p>
+          )}
+
           <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <div className="flex gap-1">
+              <dt>{T('generate.shape')}:</dt>
+              <dd>{T(`frame.shape.${model.stats.shape ?? 'square'}`)}</dd>
+            </div>
             <div className="flex gap-1">
               <dt>{T('generate.size')}:</dt>
               <dd>
-                {model.stats.sizeMm} × {model.stats.sizeMm} {T('unit.mm')}
+                {FormatDecimal(model.stats.widthMm ?? model.stats.sizeMm, language, 1)} ×{' '}
+                {FormatDecimal(model.stats.depthMm ?? model.stats.sizeMm, language, 1)}{' '}
+                {T('unit.mm')}
               </dd>
             </div>
             <div className="flex gap-1">
@@ -164,6 +184,7 @@ export function GenerateSection({ project }: { project: ProjectView }) {
               bodyColor={project.colors.terrainColors.terrain}
               baseColor={project.colors.baseColor}
               sizeMm={model.stats.sizeMm}
+              shape={model.stats.shape ?? 'square'}
             />
           </div>
         </div>

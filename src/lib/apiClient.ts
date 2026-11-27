@@ -4,12 +4,14 @@ import {
   type ModelFileFormat,
   type ModelFileRole,
   type ModelRecord,
+  type ProjectChanges,
   type ProjectView,
   type RouteFeature,
   type WordingMap,
-} from '@/types/api';
+} from "@/types/api";
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+const apiBaseUrl =
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
 
 /**
  * Error from an API call. `code` is the gateway error code, or
@@ -21,7 +23,7 @@ export class ApiError extends Error {
 
   constructor(status: number, code: string, message: string) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.code = code;
   }
@@ -34,16 +36,19 @@ async function Request(url: string, init?: RequestInit): Promise<Response> {
   let response: Response;
 
   try {
-    response = await fetch(url, { cache: 'no-store', ...init });
+    response = await fetch(url, { cache: "no-store", ...init });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Cannot reach the server');
+    throw new ApiError(0, "NETWORK", "Cannot reach the server");
   }
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as Partial<ApiErrorBody> | null;
-    const fallbackCode = response.status === 413 ? 'FILE_TOO_LARGE' : `HTTP_${response.status}`;
+    const body = (await response
+      .json()
+      .catch(() => null)) as Partial<ApiErrorBody> | null;
+    const fallbackCode =
+      response.status === 413 ? "FILE_TOO_LARGE" : `HTTP_${response.status}`;
     const message = Array.isArray(body?.message)
-      ? body.message.join(', ')
+      ? body.message.join(", ")
       : (body?.message ?? response.statusText);
 
     throw new ApiError(response.status, body?.code ?? fallbackCode, message);
@@ -65,14 +70,14 @@ async function RequestJson<T>(path: string, init?: RequestInit): Promise<T> {
  * All UI wordings.
  */
 export function GetWordings(): Promise<WordingMap> {
-  return RequestJson<WordingMap>('/wordings');
+  return RequestJson<WordingMap>("/wordings");
 }
 
 /**
  * All projects, newest first.
  */
 export function ListProjects(): Promise<ProjectView[]> {
-  return RequestJson<ProjectView[]>('/projects');
+  return RequestJson<ProjectView[]>("/projects");
 }
 
 /**
@@ -99,26 +104,45 @@ export function CreateProject(file: File, name?: string): Promise<ProjectView> {
   form.append(gpxUpload.fieldName, file);
 
   if (trimmedName) {
-    form.append('name', trimmedName);
+    form.append("name", trimmedName);
   }
 
-  return RequestJson<ProjectView>('/projects', { method: 'POST', body: form });
+  return RequestJson<ProjectView>("/projects", { method: "POST", body: form });
+}
+
+/**
+ * Change frame, padding or exaggeration. Returns the updated project.
+ */
+export function UpdateProject(
+  id: string,
+  changes: ProjectChanges,
+): Promise<ProjectView> {
+  return RequestJson<ProjectView>(`/projects/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
 }
 
 /**
  * Generate a 3D model for a project (synchronous, up to about a minute).
  */
 export function GenerateModel(projectId: string): Promise<ModelRecord> {
-  return RequestJson<ModelRecord>(`/projects/${encodeURIComponent(projectId)}/models`, {
-    method: 'POST',
-  });
+  return RequestJson<ModelRecord>(
+    `/projects/${encodeURIComponent(projectId)}/models`,
+    {
+      method: "POST",
+    },
+  );
 }
 
 /**
  * Models of a project, newest first.
  */
 export function ListModels(projectId: string): Promise<ModelRecord[]> {
-  return RequestJson<ModelRecord[]>(`/projects/${encodeURIComponent(projectId)}/models`);
+  return RequestJson<ModelRecord[]>(
+    `/projects/${encodeURIComponent(projectId)}/models`,
+  );
 }
 
 /**
