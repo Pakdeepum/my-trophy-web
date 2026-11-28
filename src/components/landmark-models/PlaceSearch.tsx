@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useWording } from "@/components/wording/WordingProvider";
 import { SearchPlaces } from "@/lib/apiClient";
 import { placeSearchLimits, type PlaceSearchResult } from "@/types/api";
@@ -13,7 +13,9 @@ type SearchState =
 
 /**
  * Search a place by name or Wikidata QID. Picking a result hands it to the
- * parent (which sets the QID and flies the map to it).
+ * parent (which sets the QID and flies the map to it). It sits inside the
+ * model form, so it is not a form itself (a form cannot hold a form):
+ * Enter in the box searches instead of submitting the model form.
  */
 export function PlaceSearch({ OnPick }: { OnPick: (result: PlaceSearchResult) => void }) {
   const { T, language } = useWording();
@@ -23,10 +25,11 @@ export function PlaceSearch({ OnPick }: { OnPick: (result: PlaceSearchResult) =>
   /**
    * Ask the backend (Wikidata) in the current UI language.
    */
-  async function HandleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (query.trim().length < placeSearchLimits.minQueryLength) {
+  async function Search() {
+    if (
+      searchState.status === "searching" ||
+      query.trim().length < placeSearchLimits.minQueryLength
+    ) {
       return;
     }
 
@@ -39,9 +42,19 @@ export function PlaceSearch({ OnPick }: { OnPick: (result: PlaceSearchResult) =>
     }
   }
 
+  /**
+   * Enter searches; it must not submit the model form around this box.
+   */
+  function HandleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void Search();
+    }
+  }
+
   return (
     <div className="flex flex-col gap-2">
-      <form onSubmit={HandleSearch} className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-1 flex-col gap-1">
           <span className="text-sm font-medium">{T("landmarkModels.search.label")}</span>
           <input
@@ -49,11 +62,13 @@ export function PlaceSearch({ OnPick }: { OnPick: (result: PlaceSearchResult) =>
             value={query}
             maxLength={placeSearchLimits.maxQueryLength}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={HandleKeyDown}
             className="rounded border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
           />
         </label>
         <button
-          type="submit"
+          type="button"
+          onClick={() => void Search()}
           disabled={
             searchState.status === "searching" ||
             query.trim().length < placeSearchLimits.minQueryLength
@@ -64,7 +79,7 @@ export function PlaceSearch({ OnPick }: { OnPick: (result: PlaceSearchResult) =>
             ? T("landmarkModels.search.searching")
             : T("landmarkModels.search.submit")}
         </button>
-      </form>
+      </div>
 
       {searchState.status === "failed" && (
         <p className="text-sm text-red-700 dark:text-red-300">{T("landmarkModels.search.failed")}</p>
