@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { useWording } from "@/components/wording/WordingProvider";
 import { WorsensColorLimit } from "@/lib/printColors";
-import type { ProjectChanges, ProjectView } from "@/types/api";
+import { buildingModes, type BuildingMode, type ProjectChanges, type ProjectView } from "@/types/api";
 
 /**
- * OSM buildings on/off. Turning buildings on adds the building color to the
- * print, so it cannot be saved when that goes over the color limit. Mount
- * with `key={project.updatedAt}` so the draft resets after a save (no effects
+ * OSM buildings on/off and the building mode (landmarks or city blocks).
+ * Turning buildings on adds the building color to the print, so it cannot be
+ * saved when that goes over the color limit. Mount with
+ * `key={project.updatedAt}` so the draft resets after a save (no effects
  * needed).
  */
 export function BuildingsForm({
@@ -22,7 +23,10 @@ export function BuildingsForm({
 }) {
   const { T } = useWording();
   const enabled = project.buildings.enabled;
+  const mode = project.buildings.mode;
   const [draftEnabled, setDraftEnabled] = useState(enabled);
+  const [draftMode, setDraftMode] = useState<BuildingMode>(mode);
+  const changed = draftEnabled !== enabled || draftMode !== mode;
   const tooManyColors = WorsensColorLimit(project, {
     buildings: { enabled: draftEnabled },
     roads: project.roads,
@@ -30,11 +34,11 @@ export function BuildingsForm({
   });
 
   /**
-   * Save the toggle.
+   * Save the toggle and the mode.
    */
   function HandleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSave({ buildings: { enabled: draftEnabled } });
+    onSave({ buildings: { enabled: draftEnabled, mode: draftMode } });
   }
 
   return (
@@ -52,12 +56,27 @@ export function BuildingsForm({
         </label>
         <button
           type="submit"
-          disabled={saving || draftEnabled === enabled || tooManyColors}
+          disabled={saving || !changed || tooManyColors}
           className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-800"
         >
           {saving ? T("settings.saving") : T("settings.apply")}
         </button>
       </div>
+      <fieldset className="flex flex-col gap-1 text-sm" disabled={saving}>
+        <legend className="mb-1">{T("buildings.mode")}</legend>
+        {buildingModes.map((option) => (
+          <label key={option} className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="buildings-mode"
+              value={option}
+              checked={draftMode === option}
+              onChange={() => setDraftMode(option)}
+            />
+            {T(`buildings.mode.${option}`)}
+          </label>
+        ))}
+      </fieldset>
       {tooManyColors && <p className="text-sm text-red-600">{T("buildings.tooManyColors")}</p>}
       <p className="text-sm text-zinc-500">{T("buildings.colorHint")}</p>
     </form>

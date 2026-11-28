@@ -9,8 +9,9 @@ const osmCopyrightUrl = "https://www.openstreetmap.org/copyright";
 
 /**
  * Building layer status under the map: loading, error with retry, area too
- * large, or the printable / dropped counts. Always links the ODbL attribution
- * while buildings are on.
+ * large, or the counts: printable / dropped buildings (city blocks), or the
+ * placed landmarks and a notice when Wikidata could not be reached
+ * (landmarks). Always links the ODbL attribution while buildings are on.
  */
 export function BuildingsStatus({
   state,
@@ -50,6 +51,7 @@ export function BuildingsStatus({
   }
 
   const { meta } = state.layer;
+  const isLandmarks = meta.mode === "landmarks";
 
   if (meta.skippedReason === "areaTooLarge") {
     return (
@@ -63,18 +65,28 @@ export function BuildingsStatus({
   return (
     <div className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-400">
       {meta.keptCount === 0 && <p>{T("buildings.none")}</p>}
+      {isLandmarks && meta.fame === "tagsOnly" && (
+        <p className="text-amber-700 dark:text-amber-300">{T("buildings.fameTagsOnly")}</p>
+      )}
       <dl className="flex flex-wrap gap-x-6 gap-y-1">
-        <div className="flex gap-1">
-          <dt>{T("buildings.count")}:</dt>
-          <dd>{FormatCount(meta.keptCount, language)}</dd>
-        </div>
+        {isLandmarks ? (
+          <div className="flex gap-1">
+            <dt>{T("buildings.landmarkCount")}:</dt>
+            <dd>{FormatCount(meta.landmarkCount ?? 0, language)}</dd>
+          </div>
+        ) : (
+          <div className="flex gap-1">
+            <dt>{T("buildings.count")}:</dt>
+            <dd>{FormatCount(meta.keptCount, language)}</dd>
+          </div>
+        )}
         {meta.droppedSmallCount > 0 && (
           <div className="flex gap-1">
             <dt>{T("buildings.droppedSmall")}:</dt>
             <dd>{FormatCount(meta.droppedSmallCount, language)}</dd>
           </div>
         )}
-        {meta.droppedLimitCount > 0 && (
+        {!isLandmarks && meta.droppedLimitCount > 0 && (
           <div className="flex gap-1">
             <dt>{T("buildings.droppedLimit")}:</dt>
             <dd>{FormatCount(meta.droppedLimitCount, language)}</dd>

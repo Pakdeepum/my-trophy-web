@@ -98,7 +98,7 @@ export interface ProjectChanges {
   area?: { paddingPct?: number };
   terrain?: { exaggerationMode?: ExaggerationMode; exaggeration?: number };
   route?: { widthMm?: number };
-  buildings?: { enabled?: boolean };
+  buildings?: { enabled?: boolean; mode?: BuildingMode };
   roads?: { enabled?: boolean };
   colors?: {
     material?: FilamentMaterial;
@@ -139,7 +139,7 @@ export interface ProjectView {
     cellMm: number;
   };
   route: { widthMm: number };
-  buildings: { enabled: boolean };
+  buildings: { enabled: boolean; mode: BuildingMode };
   roads: { enabled: boolean };
   colors: {
     material: FilamentMaterial;
@@ -177,12 +177,29 @@ export interface RouteFeature {
 export type BuildingHeightSource = 'height' | 'levels' | 'default';
 
 /**
- * One printable building footprint (outer ring counter-clockwise, holes clockwise).
+ * How buildings print: `landmarks` (at most 50 prominent buildings, enlarged
+ * and placed clear of the route, roads and water) or `cityBlocks` (every
+ * printable building).
+ */
+export const buildingModes = ["landmarks", "cityBlocks"] as const;
+
+export type BuildingMode = (typeof buildingModes)[number];
+
+/**
+ * One printable building footprint (outer ring counter-clockwise, holes
+ * clockwise). Landmarks carry their name and Wikidata id when known.
  */
 export interface BuildingFeature {
   type: 'Feature';
   geometry: { type: 'Polygon'; coordinates: LonLat[][] };
-  properties: { osmId: string; heightM: number; heightSource: BuildingHeightSource };
+  properties: {
+    osmId: string;
+    heightM: number;
+    heightSource: BuildingHeightSource;
+    kind: "landmark" | "building";
+    name?: string;
+    wikidata?: string;
+  };
 }
 
 /**
@@ -193,8 +210,9 @@ export interface BuildingLayer {
   type: 'FeatureCollection';
   features: BuildingFeature[];
   meta: {
-    version: 1;
+    version: 2;
     layerId: string;
+    mode: BuildingMode;
     fetchedAt: string | null;
     area: {
       centerLat: number;
@@ -207,6 +225,11 @@ export interface BuildingLayer {
     droppedSmallCount: number;
     droppedLimitCount: number;
     skippedReason: 'areaTooLarge' | null;
+    // Landmarks mode only (null for city blocks)
+    routeWidthMm: number | null;
+    withRoads: boolean | null;
+    fame: "wikidata" | "tagsOnly" | null;
+    landmarkCount: number | null;
     attribution: string;
   };
 }

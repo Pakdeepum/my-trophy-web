@@ -78,6 +78,12 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built in D5 (building modes):**
+- `BuildingsForm` has a mode radio (`buildings.mode.landmarks`, `buildings.mode.cityBlocks`); Apply sends `{ buildings: { enabled, mode } }`.
+- `useBuildingLayer` reloads when the mode changes, and in landmarks mode also when the route width or the roads toggle changes (the landmarks avoid them).
+- `BuildingsStatus` shows the landmark count in landmarks mode, and `buildings.fameTagsOnly` when the layer's `fame` is `tagsOnly`.
+- `printColors.ts` reads only `buildings.enabled` (like the backend copy).
+
 **Built for the generation checklist:**
 - `src/components/editor/GenerationChecklist.tsx`: one row per step the backend sends (`generate.step.<name>`), with an icon per status (empty circle, spinner, check, cross) and `generate.stepStatus.<status>` as its `aria-label`.
 - `GenerateSection.HandleGenerate` polls `GetGenerationProgress` (`GET /api/projects/:id/models/progress`) every 1 s while `GenerateModel` is pending. Answers after the request settled and poll errors are ignored. The interval is cleared when the request settles and on unmount (ref + effect cleanup). On failure the checklist is hidden and the error notice shows.

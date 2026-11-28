@@ -6,7 +6,7 @@ import { terrainTypes, type ColorSlot, type ProjectView } from "@/types/api";
  * Settings that decide which filaments a print needs.
  */
 export interface PrintColorInput {
-  buildings: ProjectView["buildings"];
+  buildings: Pick<ProjectView["buildings"], "enabled">;
   roads: ProjectView["roads"];
   colors: ProjectView["colors"];
 }
