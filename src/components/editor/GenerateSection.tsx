@@ -267,6 +267,12 @@ export function GenerateSection({
                 <dd>{FormatCount(model.stats.waterwayCount, language)}</dd>
               </div>
             )}
+            {model.stats.waterAreaCount !== undefined && (
+              <div className="flex gap-1">
+                <dt>{T('generate.waterAreaCount')}:</dt>
+                <dd>{FormatCount(model.stats.waterAreaCount, language)}</dd>
+              </div>
+            )}
             <div className="flex gap-1">
               <dt>{T('generate.parts')}:</dt>
               <dd className="flex flex-wrap gap-x-3">

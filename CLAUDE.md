@@ -79,7 +79,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - Color regions and roads show in the 3D preview only, not on the map.
 
 **Built in D3 (rivers and canals):**
-- `GenerateSection` shows `generate.waterwayCount` when `stats.waterwayCount` is set (every model from D3 on).
+- `GenerateSection` shows `generate.waterwayCount` and `generate.waterAreaCount` when `stats.waterwayCount` / `stats.waterAreaCount` are set (OSM lines and OSM water areas such as the moat).
 - `errorWording` maps `WATERWAYS_UNAVAILABLE` to `error.waterwaysUnavailable`.
 - Rivers and canals are not drawn on the map. Bridges and rivers need no new setting.
 

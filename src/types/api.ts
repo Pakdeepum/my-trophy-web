@@ -288,8 +288,10 @@ export interface ModelStats {
   roadCount?: number;
   // Set only when roads were on, from D2 on: whether the minor streets printed
   minorRoads?: MinorRoadStatus;
-  // From D3 on: OSM river and canal pieces printed in the water (0 means none)
+  // From D3 on: OSM river, canal and stream pieces printed in the water (0 means none)
   waterwayCount?: number;
+  // OSM water areas (moats, rivers, canals, lakes) printed in the water (0 means none)
+  waterAreaCount?: number;
 }
 
 /**
