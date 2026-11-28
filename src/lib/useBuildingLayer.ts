@@ -25,7 +25,8 @@ type StoredResult =
  * Load the printable OSM buildings of a project while its buildings toggle is
  * on. It loads again when the area, shape, size, building mode or route
  * width changes (both modes avoid the route), in landmarks mode also when
- * the roads toggle changes (the landmarks avoid the roads), or on `Retry`.
+ * the roads toggle changes (the landmarks avoid the roads), when the
+ * landmark models near the area change, or on `Retry`.
  * State is set only in promise callbacks; a result for an older key shows as
  * loading, so no state is reset inside the effect.
  */
@@ -48,6 +49,7 @@ export function useBuildingLayer(project: ProjectView | null): {
         project.buildings.mode,
         project.route.widthMm,
         project.buildings.mode === "landmarks" ? project.roads.enabled : "",
+        JSON.stringify(project.landmarkModels ?? []),
         attempt,
       ].join("|")
     : "";

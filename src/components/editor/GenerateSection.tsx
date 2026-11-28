@@ -307,6 +307,12 @@ export function GenerateSection({
                 <dd>{FormatCount(model.stats.buildingCount, language)}</dd>
               </div>
             )}
+            {(model.stats.landmarkModelCount ?? 0) > 0 && (
+              <div className="flex gap-1">
+                <dt>{T('generate.landmarkModelCount')}:</dt>
+                <dd>{FormatCount(model.stats.landmarkModelCount ?? 0, language)}</dd>
+              </div>
+            )}
             {model.stats.roadCount !== undefined && (
               <div className="flex gap-1">
                 <dt>{T('generate.roadCount')}:</dt>

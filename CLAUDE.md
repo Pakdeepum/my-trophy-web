@@ -79,6 +79,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built in D7.2 (landmark models print):**
+- Layer meta v4 (`modelCount`), feature kind `model` (with `model` print facts) and height source `model`; `ProjectView.landmarkModels`; `ModelStats.landmarkModelCount`.
+- `RouteMap` draws model footprints like the other buildings. `useBuildingLayer` reloads when `project.landmarkModels` changes.
+- `BuildingsStatus` shows `buildings.modelCount` when the layer has models; `GenerateSection` shows `generate.landmarkModelCount` when the model printed some.
+
 **Built in D7.1 (landmark models library):**
 - `AppHeader` has a menu: projects (`/`) and landmark models (`/landmark-models`).
 - `src/components/landmark-models/LandmarkModelManager.tsx`: the list (name, QID, building, rotation, file and triangles), edit, delete (with a confirm), and the form for a new or edited model (mounted with a key per record).

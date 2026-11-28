@@ -11,7 +11,8 @@ const osmCopyrightUrl = "https://www.openstreetmap.org/copyright";
  * Building layer status under the map: loading, error with retry, area too
  * large, or the counts: printable / dropped buildings (city blocks), or the
  * placed landmarks and a notice when Wikidata could not be reached
- * (landmarks). Always links the ODbL attribution while buildings are on.
+ * (landmarks), plus the landmark models when there are any. Always links
+ * the ODbL attribution while buildings are on.
  */
 export function BuildingsStatus({
   state,
@@ -87,6 +88,12 @@ export function BuildingsStatus({
               </div>
             )}
           </>
+        )}
+        {meta.modelCount > 0 && (
+          <div className="flex gap-1">
+            <dt>{T("buildings.modelCount")}:</dt>
+            <dd>{FormatCount(meta.modelCount, language)}</dd>
+          </div>
         )}
         {meta.droppedSmallCount > 0 && (
           <div className="flex gap-1">

@@ -159,6 +159,21 @@ export interface ProjectView {
     source: GpxSource;
   };
   frameOutline: FrameOutlineFeature;
+  // Landmark models whose point lies in the outline's bbox (print fields only)
+  landmarkModels: LandmarkModelRef[];
+}
+
+/**
+ * What a project and its building layer know of a landmark model.
+ */
+export interface LandmarkModelRef {
+  id: string;
+  osmId: string;
+  wikidata: string | null;
+  point: LonLat;
+  rotationDeg: number;
+  storedPath: string;
+  createdAt: string;
 }
 
 /**
@@ -172,9 +187,9 @@ export interface RouteFeature {
 }
 
 /**
- * Where a building height came from.
+ * Where a building height came from (`model`: an uploaded landmark model).
  */
-export type BuildingHeightSource = 'height' | 'levels' | 'default';
+export type BuildingHeightSource = 'height' | 'levels' | 'default' | 'model';
 
 /**
  * How buildings print: `landmarks` (at most 50 prominent buildings, enlarged
@@ -187,7 +202,8 @@ export type BuildingMode = (typeof buildingModes)[number];
 
 /**
  * One printable building footprint (outer ring counter-clockwise, holes
- * clockwise): a landmark, a city block, or a tower standing on a block.
+ * clockwise): a landmark, a city block, a tower standing on a block, or the
+ * footprint of an uploaded landmark model (`model` tells how it prints).
  * Landmarks carry their name and Wikidata id when known.
  */
 export interface BuildingFeature {
@@ -197,9 +213,17 @@ export interface BuildingFeature {
     osmId: string;
     heightM: number;
     heightSource: BuildingHeightSource;
-    kind: "landmark" | "block" | "tower";
+    kind: "landmark" | "block" | "tower" | "model";
     name?: string;
     wikidata?: string;
+    model?: {
+      id: string;
+      storedPath: string;
+      scale: number;
+      rotationDeg: number;
+      center: LonLat;
+      heightMm: number;
+    };
   };
 }
 
@@ -211,7 +235,7 @@ export interface BuildingLayer {
   type: 'FeatureCollection';
   features: BuildingFeature[];
   meta: {
-    version: 3;
+    version: 4;
     layerId: string;
     mode: BuildingMode;
     fetchedAt: string | null;
@@ -235,6 +259,8 @@ export interface BuildingLayer {
     // City blocks mode only (null for landmarks)
     blockCount: number | null;
     towerCount: number | null;
+    // Landmark models placed (both modes)
+    modelCount: number;
     attribution: string;
   };
 }
@@ -320,6 +346,8 @@ export interface ModelStats {
   waterwayCount?: number;
   // OSM water areas (moats, rivers, canals, lakes) printed in the water (0 means none)
   waterAreaCount?: number;
+  // From D7 on, set only when buildings were on: landmark models printed
+  landmarkModelCount?: number;
 }
 
 /**
