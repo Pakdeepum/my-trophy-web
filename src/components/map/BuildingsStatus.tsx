@@ -75,10 +75,18 @@ export function BuildingsStatus({
             <dd>{FormatCount(meta.landmarkCount ?? 0, language)}</dd>
           </div>
         ) : (
-          <div className="flex gap-1">
-            <dt>{T("buildings.count")}:</dt>
-            <dd>{FormatCount(meta.keptCount, language)}</dd>
-          </div>
+          <>
+            <div className="flex gap-1">
+              <dt>{T("buildings.blockCount")}:</dt>
+              <dd>{FormatCount(meta.blockCount ?? 0, language)}</dd>
+            </div>
+            {(meta.towerCount ?? 0) > 0 && (
+              <div className="flex gap-1">
+                <dt>{T("buildings.towerCount")}:</dt>
+                <dd>{FormatCount(meta.towerCount ?? 0, language)}</dd>
+              </div>
+            )}
+          </>
         )}
         {meta.droppedSmallCount > 0 && (
           <div className="flex gap-1">

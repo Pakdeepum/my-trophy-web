@@ -78,9 +78,16 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built in D6 (city blocks):**
+- Layer meta v3 (`blockCount`, `towerCount`; `routeWidthMm` in both modes), feature kinds `landmark`, `block`, `tower`.
+- `BuildingsStatus` in city blocks mode shows `buildings.blockCount`, and `buildings.towerCount` when there are towers (instead of `buildings.count`).
+- `useBuildingLayer` reloads when the route width changes in both modes (blocks avoid the route too).
+- `BuildingsForm` maps each mode to its wording key (`modeWordingKeys`): `buildings.mode.landmarks`, `buildings.mode.blocks` (a new key, because the D5 text of `buildings.mode.cityBlocks` said "every printable building").
+- `RouteMap` draws buildings opaque (fill opacity 1), so a tower over its block does not show darker.
+
 **Built in D5 (building modes):**
-- `BuildingsForm` has a mode radio (`buildings.mode.landmarks`, `buildings.mode.cityBlocks`); Apply sends `{ buildings: { enabled, mode } }`.
-- `useBuildingLayer` reloads when the mode changes, and in landmarks mode also when the route width or the roads toggle changes (the landmarks avoid them).
+- `BuildingsForm` has a mode radio; Apply sends `{ buildings: { enabled, mode } }`.
+- `useBuildingLayer` reloads when the mode changes, and in landmarks mode also when the roads toggle changes (the landmarks avoid them).
 - `BuildingsStatus` shows the landmark count in landmarks mode, and `buildings.fameTagsOnly` when the layer's `fame` is `tagsOnly`.
 - `printColors.ts` reads only `buildings.enabled` (like the backend copy).
 

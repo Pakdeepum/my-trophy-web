@@ -178,8 +178,8 @@ export type BuildingHeightSource = 'height' | 'levels' | 'default';
 
 /**
  * How buildings print: `landmarks` (at most 50 prominent buildings, enlarged
- * and placed clear of the route, roads and water) or `cityBlocks` (every
- * printable building).
+ * and placed clear of the route, roads and water) or `cityBlocks` (nearby
+ * buildings merged into blocks split by the streets, with towers on them).
  */
 export const buildingModes = ["landmarks", "cityBlocks"] as const;
 
@@ -187,7 +187,8 @@ export type BuildingMode = (typeof buildingModes)[number];
 
 /**
  * One printable building footprint (outer ring counter-clockwise, holes
- * clockwise). Landmarks carry their name and Wikidata id when known.
+ * clockwise): a landmark, a city block, or a tower standing on a block.
+ * Landmarks carry their name and Wikidata id when known.
  */
 export interface BuildingFeature {
   type: 'Feature';
@@ -196,7 +197,7 @@ export interface BuildingFeature {
     osmId: string;
     heightM: number;
     heightSource: BuildingHeightSource;
-    kind: "landmark" | "building";
+    kind: "landmark" | "block" | "tower";
     name?: string;
     wikidata?: string;
   };
@@ -210,7 +211,7 @@ export interface BuildingLayer {
   type: 'FeatureCollection';
   features: BuildingFeature[];
   meta: {
-    version: 2;
+    version: 3;
     layerId: string;
     mode: BuildingMode;
     fetchedAt: string | null;
@@ -225,11 +226,15 @@ export interface BuildingLayer {
     droppedSmallCount: number;
     droppedLimitCount: number;
     skippedReason: 'areaTooLarge' | null;
-    // Landmarks mode only (null for city blocks)
+    // The route width the buildings avoided (null when skipped)
     routeWidthMm: number | null;
+    // Landmarks mode only (null for city blocks)
     withRoads: boolean | null;
     fame: "wikidata" | "tagsOnly" | null;
     landmarkCount: number | null;
+    // City blocks mode only (null for landmarks)
+    blockCount: number | null;
+    towerCount: number | null;
     attribution: string;
   };
 }

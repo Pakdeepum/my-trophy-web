@@ -6,6 +6,14 @@ import { WorsensColorLimit } from "@/lib/printColors";
 import { buildingModes, type BuildingMode, type ProjectChanges, type ProjectView } from "@/types/api";
 
 /**
+ * Wording key of each building mode.
+ */
+const modeWordingKeys: Record<BuildingMode, string> = {
+  landmarks: "buildings.mode.landmarks",
+  cityBlocks: "buildings.mode.blocks",
+};
+
+/**
  * OSM buildings on/off and the building mode (landmarks or city blocks).
  * Turning buildings on adds the building color to the print, so it cannot be
  * saved when that goes over the color limit. Mount with
@@ -73,7 +81,7 @@ export function BuildingsForm({
               checked={draftMode === option}
               onChange={() => setDraftMode(option)}
             />
-            {T(`buildings.mode.${option}`)}
+            {T(modeWordingKeys[option])}
           </label>
         ))}
       </fieldset>

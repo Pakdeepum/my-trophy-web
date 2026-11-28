@@ -107,11 +107,12 @@ export function RouteMap({
             data={buildings}
             attribution={T("attribution.osmBuildings")}
           >
+            {/* Opaque, so a tower drawn over its block does not show darker */}
             <Layer
               id="buildings-fill"
               type="fill"
               beforeId="frame-line"
-              paint={{ "fill-color": buildingColor, "fill-opacity": 0.9 }}
+              paint={{ "fill-color": buildingColor, "fill-opacity": 1 }}
             />
             <Layer
               id="buildings-line"
