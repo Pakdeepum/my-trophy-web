@@ -1,15 +1,22 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorNotice } from '@/components/common/ErrorNotice';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { GenerationChecklist } from '@/components/editor/GenerationChecklist';
 import { useWording } from '@/components/wording/WordingProvider';
-import { GenerateModel, GetModelFileUrl, ListModels } from '@/lib/apiClient';
+import { GenerateModel, GetGenerationProgress, GetModelFileUrl, ListModels } from '@/lib/apiClient';
 import { GetErrorWordingKey } from '@/lib/errorWording';
 import { FormatCount, FormatDateTime, FormatDecimal } from '@/lib/format';
 import { PartColor } from '@/lib/partColors';
-import type { ModelPartRole, ModelRecord, ProjectView, SlotPalette } from '@/types/api';
+import type {
+  GenerationStepState,
+  ModelPartRole,
+  ModelRecord,
+  ProjectView,
+  SlotPalette,
+} from '@/types/api';
 
 // three.js needs the browser; load the preview on the client only (also code-splits it)
 const ModelPreview = dynamic(
@@ -21,6 +28,9 @@ const terrainTilesAttributionUrl =
   'https://github.com/tilezen/joerd/blob/master/docs/attribution.md';
 const osmCopyrightUrl = 'https://www.openstreetmap.org/copyright';
 const worldCoverUrl = 'https://esa-worldcover.org/';
+
+// How often the checklist asks the gateway for the progress while generating
+const progressPollMs = 1000;
 
 type ModelState =
   | { status: 'loading' }
@@ -79,6 +89,17 @@ export function GenerateSection({
   const [reloadKey, setReloadKey] = useState(0);
   const [generating, setGenerating] = useState(false);
   const [generateErrorKey, setGenerateErrorKey] = useState<string | null>(null);
+  const [progressSteps, setProgressSteps] = useState<GenerationStepState[]>([]);
+  const pollTimerRef = useRef<number | null>(null);
+
+  // Stop polling the progress when the section unmounts mid-generation
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current !== null) {
+        window.clearInterval(pollTimerRef.current);
+      }
+    };
+  }, []);
 
   // Load the latest model; state is set only in promise callbacks
   useEffect(() => {
@@ -111,11 +132,32 @@ export function GenerateSection({
   }
 
   /**
-   * Generate a new model and show it.
+   * Generate a new model and show it. While the request is pending, the
+   * checklist polls the progress every second. Answers that arrive after the
+   * request settled are ignored, and so are poll errors: the request's own
+   * error is the one shown. On failure the checklist is hidden.
    */
   async function HandleGenerate() {
+    let settled = false;
+
+    /**
+     * Ask for the progress once and show its rows.
+     */
+    function Poll() {
+      GetGenerationProgress(project.id).then(
+        (progress) => {
+          if (!settled && progress.running) {
+            setProgressSteps(progress.steps);
+          }
+        },
+        () => {},
+      );
+    }
+
     setGenerating(true);
     setGenerateErrorKey(null);
+    setProgressSteps([]);
+    pollTimerRef.current = window.setInterval(Poll, progressPollMs);
 
     try {
       const model = await GenerateModel(project.id);
@@ -124,7 +166,15 @@ export function GenerateSection({
     } catch (error) {
       setGenerateErrorKey(GetErrorWordingKey(error));
     } finally {
+      settled = true;
+
+      if (pollTimerRef.current !== null) {
+        window.clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+
       setGenerating(false);
+      setProgressSteps([]);
     }
   }
 
@@ -163,6 +213,8 @@ export function GenerateSection({
           </span>
         )}
       </div>
+
+      {generating && progressSteps.length > 0 && <GenerationChecklist steps={progressSteps} />}
 
       {generateErrorKey && <ErrorNotice wordingKey={generateErrorKey} />}
 

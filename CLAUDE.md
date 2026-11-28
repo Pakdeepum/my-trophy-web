@@ -78,6 +78,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built for the generation checklist:**
+- `src/components/editor/GenerationChecklist.tsx`: one row per step the backend sends (`generate.step.<name>`), with an icon per status (empty circle, spinner, check, cross) and `generate.stepStatus.<status>` as its `aria-label`.
+- `GenerateSection.HandleGenerate` polls `GetGenerationProgress` (`GET /api/projects/:id/models/progress`) every 1 s while `GenerateModel` is pending. Answers after the request settled and poll errors are ignored. The interval is cleared when the request settles and on unmount (ref + effect cleanup). On failure the checklist is hidden and the error notice shows.
+
 **Built in D3 (rivers and canals):**
 - `GenerateSection` shows `generate.waterwayCount` and `generate.waterAreaCount` when `stats.waterwayCount` / `stats.waterAreaCount` are set (OSM lines and OSM water areas such as the moat).
 - `errorWording` maps `WATERWAYS_UNAVAILABLE` to `error.waterwaysUnavailable`.

@@ -334,6 +334,33 @@ export interface ModelRecord {
 }
 
 /**
+ * Rows of the generation checklist, in display order: `map` (grid and
+ * route), `buildings` (while on), `roadsAndWater` (roads on) or `water`
+ * (roads off), and `file` (mesh and save).
+ */
+export type GenerationStep = "map" | "buildings" | "roadsAndWater" | "water" | "file";
+
+export type GenerationStepStatus = "pending" | "running" | "done" | "failed";
+
+/**
+ * One row of the generation checklist.
+ */
+export interface GenerationStepState {
+  name: GenerationStep;
+  status: GenerationStepStatus;
+}
+
+/**
+ * `GET /api/projects/:id/models/progress`: `running` is false and `steps`
+ * empty when no generation runs; `steps` is also empty for the first
+ * moments of a run.
+ */
+export interface GenerationProgress {
+  running: boolean;
+  steps: GenerationStepState[];
+}
+
+/**
  * GPX upload rules (same as the backend).
  */
 export const gpxUpload = {

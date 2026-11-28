@@ -3,6 +3,7 @@ import {
   type ApiErrorBody,
   type BuildingLayer,
   type Filament,
+  type GenerationProgress,
   type ModelFileFormat,
   type ModelFileRole,
   type ModelRecord,
@@ -153,6 +154,18 @@ export function GenerateModel(projectId: string): Promise<ModelRecord> {
     {
       method: "POST",
     },
+  );
+}
+
+/**
+ * Checklist of the generation running for a project (polled while
+ * `GenerateModel` is pending).
+ */
+export function GetGenerationProgress(
+  projectId: string,
+): Promise<GenerationProgress> {
+  return RequestJson<GenerationProgress>(
+    `/projects/${encodeURIComponent(projectId)}/models/progress`,
   );
 }
 
