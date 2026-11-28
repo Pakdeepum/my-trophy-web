@@ -1,12 +1,18 @@
 import {
   gpxUpload,
+  landmarkModelUpload,
   type ApiErrorBody,
   type BuildingLayer,
   type Filament,
   type GenerationProgress,
+  type LandmarkModelFields,
+  type LandmarkModelRecord,
   type ModelFileFormat,
   type ModelFileRole,
   type ModelRecord,
+  type NearbyBuildings,
+  type PlaceSearchLanguage,
+  type PlaceSearchResult,
   type ProjectChanges,
   type ProjectView,
   type RouteFeature,
@@ -19,16 +25,25 @@ const apiBaseUrl =
 /**
  * Error from an API call. `code` is the gateway error code, or
  * `NETWORK`, `FILE_TOO_LARGE`, `HTTP_<status>` when the gateway gave none.
+ * `details` is the error body's `details` (for example the reason a
+ * landmark model was rejected).
  */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly details: Record<string, unknown> | undefined;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -54,7 +69,12 @@ async function Request(url: string, init?: RequestInit): Promise<Response> {
       ? body.message.join(", ")
       : (body?.message ?? response.statusText);
 
-    throw new ApiError(response.status, body?.code ?? fallbackCode, message);
+    throw new ApiError(
+      response.status,
+      body?.code ?? fallbackCode,
+      message,
+      body?.details,
+    );
   }
 
   return response;
@@ -196,4 +216,123 @@ export async function FetchModelFile(url: string): Promise<ArrayBuffer> {
   const response = await Request(url);
 
   return response.arrayBuffer();
+}
+
+/**
+ * Every landmark model, newest first.
+ */
+export function ListLandmarkModels(): Promise<LandmarkModelRecord[]> {
+  return RequestJson<LandmarkModelRecord[]>("/landmark-models");
+}
+
+/**
+ * Form data of a landmark model: the given fields, and the STL file when one
+ * is sent. A null QID is sent empty (it clears the QID).
+ */
+function LandmarkModelForm(
+  fields: Partial<LandmarkModelFields>,
+  file: File | null,
+): FormData {
+  const form = new FormData();
+
+  if (fields.name !== undefined) {
+    form.append("name", fields.name.trim());
+  }
+
+  if (fields.wikidata !== undefined) {
+    form.append("wikidata", fields.wikidata ?? "");
+  }
+
+  if (fields.osmId !== undefined) {
+    form.append("osmId", fields.osmId);
+  }
+
+  if (fields.point !== undefined) {
+    form.append("lon", String(fields.point[0]));
+    form.append("lat", String(fields.point[1]));
+  }
+
+  if (fields.rotationDeg !== undefined) {
+    form.append("rotationDeg", String(fields.rotationDeg));
+  }
+
+  // Text fields first, then the file
+  if (file) {
+    form.append(landmarkModelUpload.fieldName, file);
+  }
+
+  return form;
+}
+
+/**
+ * Upload a new landmark model (the STL is checked by the backend).
+ */
+export function CreateLandmarkModel(
+  fields: LandmarkModelFields,
+  file: File,
+): Promise<LandmarkModelRecord> {
+  return RequestJson<LandmarkModelRecord>("/landmark-models", {
+    method: "POST",
+    body: LandmarkModelForm(fields, file),
+  });
+}
+
+/**
+ * Change the fields of a landmark model and, optionally, replace its STL.
+ */
+export function UpdateLandmarkModel(
+  id: string,
+  fields: Partial<LandmarkModelFields>,
+  file: File | null,
+): Promise<LandmarkModelRecord> {
+  return RequestJson<LandmarkModelRecord>(
+    `/landmark-models/${encodeURIComponent(id)}`,
+    { method: "PATCH", body: LandmarkModelForm(fields, file) },
+  );
+}
+
+/**
+ * Delete a landmark model and its file.
+ */
+export function DeleteLandmarkModel(id: string): Promise<LandmarkModelRecord> {
+  return RequestJson<LandmarkModelRecord>(
+    `/landmark-models/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+/**
+ * URL of the STL of a landmark model (for the preview).
+ */
+export function GetLandmarkModelFileUrl(id: string): string {
+  return `${apiBaseUrl}/landmark-models/${encodeURIComponent(id)}/file`;
+}
+
+/**
+ * Wikidata places for a name or a QID.
+ */
+export function SearchPlaces(
+  query: string,
+  language: PlaceSearchLanguage,
+): Promise<PlaceSearchResult[]> {
+  const params = new URLSearchParams({ q: query.trim(), lang: language });
+
+  return RequestJson<PlaceSearchResult[]>(
+    `/landmark-models/places?${params.toString()}`,
+  );
+}
+
+/**
+ * OSM buildings near a point (can take a while the first time, while the
+ * backend asks OpenStreetMap).
+ */
+export function GetBuildingsNear(
+  lon: number,
+  lat: number,
+): Promise<NearbyBuildings> {
+  const params = new URLSearchParams({ lon: String(lon), lat: String(lat) });
+
+  return RequestJson<NearbyBuildings>(
+    `/landmark-models/buildings?${params.toString()}`,
+  );
 }

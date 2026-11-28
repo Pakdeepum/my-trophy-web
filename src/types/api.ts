@@ -397,3 +397,119 @@ export const gpxUpload = {
   maxBytes: 20 * 1024 * 1024,
   maxNameLength: 120,
 } as const;
+
+/**
+ * Landmark model upload rules (same as the backend). The model is scaled to
+ * a fixed size on the print, so its units do not matter. Z is up.
+ */
+export const landmarkModelUpload = {
+  fieldName: 'stl',
+  extension: '.stl',
+  maxBytes: 30 * 1024 * 1024,
+  maxTriangles: 500_000,
+  maxNameLength: 120,
+} as const;
+
+/**
+ * Why an uploaded STL was rejected (`details.reason` of `INVALID_FILE`).
+ */
+export const landmarkModelRejectReasons = [
+  'notStl',
+  'empty',
+  'notManifold',
+  'tooManyTriangles',
+] as const;
+
+export type LandmarkModelRejectReason = (typeof landmarkModelRejectReasons)[number];
+
+/**
+ * Stored STL of a landmark model. `sizeUnits` is its bounding box size
+ * (x, y, z) in the file's own units.
+ */
+export interface LandmarkModelFile {
+  storedPath: string;
+  originalName: string;
+  bytes: number;
+  triangleCount: number;
+  sizeUnits: [number, number, number];
+}
+
+/**
+ * A user-uploaded 3D model that prints in place of one OSM building.
+ * `point` is the center of that building when it was picked; `rotationDeg`
+ * is whole degrees clockwise seen from above (at 0 the model's +Y axis faces
+ * north). `wikidata` is the QID of the place, optional.
+ */
+export interface LandmarkModelRecord {
+  id: string;
+  name: string;
+  wikidata: string | null;
+  osmId: string;
+  point: LonLat;
+  rotationDeg: number;
+  file: LandmarkModelFile;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Fields sent when a landmark model is created or changed.
+ */
+export interface LandmarkModelFields {
+  name: string;
+  wikidata: string | null;
+  osmId: string;
+  point: LonLat;
+  rotationDeg: number;
+}
+
+/**
+ * Languages the place search asks Wikidata in.
+ */
+export type PlaceSearchLanguage = Language;
+
+/**
+ * Place search limits (same as the backend).
+ */
+export const placeSearchLimits = {
+  minQueryLength: 2,
+  maxQueryLength: 100,
+  maxResults: 10,
+} as const;
+
+/**
+ * One Wikidata item found by the place search. `point` is null when the item
+ * has no coordinates.
+ */
+export interface PlaceSearchResult {
+  wikidata: string;
+  label: string;
+  description: string | null;
+  point: LonLat | null;
+}
+
+/**
+ * One OSM building near a point, for picking the building a model replaces.
+ */
+export interface NearbyBuildingFeature {
+  type: 'Feature';
+  geometry: { type: 'Polygon'; coordinates: LonLat[][] };
+  properties: {
+    osmId: string;
+    heightM: number;
+    name?: string;
+    wikidata?: string;
+    placeName?: string;
+    placeWikidata?: string;
+  };
+}
+
+/**
+ * The OSM buildings near a point. `bbox` is the box they come from.
+ */
+export interface NearbyBuildings {
+  type: 'FeatureCollection';
+  bbox: Bbox;
+  features: NearbyBuildingFeature[];
+  attribution: string;
+}

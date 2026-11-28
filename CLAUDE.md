@@ -21,6 +21,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 |---|---|
 | `/` | Project list and GPX upload. A new upload creates a project and opens its editor. |
 | `/projects/[id]` | Editor with sections: Map and area, Frame, Colors, Preview, Generate and download. |
+| `/landmark-models` | Landmark models: list, upload, edit, delete (menu in the header). |
 
 **Editor flow:**
 1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline. While buildings are on, draw the printable OSM buildings from the backend.
@@ -77,6 +78,17 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `ProjectEditor` loads the catalog with `GetFilaments()` (`GET /api/filaments`) together with the project and the route.
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
+
+**Built in D7.1 (landmark models library):**
+- `AppHeader` has a menu: projects (`/`) and landmark models (`/landmark-models`).
+- `src/components/landmark-models/LandmarkModelManager.tsx`: the list (name, QID, building, rotation, file and triangles), edit, delete (with a confirm), and the form for a new or edited model (mounted with a key per record).
+- `LandmarkModelForm.tsx`: name, STL file (checked here for `.stl`, not empty, at most 30 MB; the backend checks the rest), the 3D preview, the place search, the building picker map, the rotation (range + number, whole degrees 0–359) and the QID. A picked place sets the QID (and the name when empty), flies the map there and loads its buildings. A clicked building sets the osmId and the point (its area centroid, `RingCenter`), and fills an empty QID and name from the building or the place it stands in. Editing loads the buildings around the stored point. A rejected STL shows `landmarkModels.reject.<reason>` from the error `details`.
+- `PlaceSearch.tsx`: `GET /api/landmark-models/places` in the UI language; results without coordinates say so.
+- `BuildingPickerMap.tsx`: OpenFreeMap map; "Load buildings here" asks for the buildings around the map center (`GET /api/landmark-models/buildings`, the first time can take 30–45 s); the buildings are clickable, the picked one is orange, and the model outline (blue, with a line toward the model's +Y side) is drawn over it.
+- `StlPreview.tsx`: the STL scaled to 10 units, standing on its lowest point, turned by the rotation (clockwise seen from above, north away from the camera).
+- `src/lib/useStlModel.ts`: loads an STL from a picked file or the gateway URL (state set only in promise callbacks, keyed by a source id) and builds its outline.
+- `src/lib/modelOutline.ts`: `BuildModelOutline` (convex hull of the vertices seen from above, centered on the XY box), `PlaceModelOutline` (scaled to the picked building's longest side, 30 m when unknown, turned and centered), `RingCenter`, `RingLongestSideMeters`. The map outline only helps match the rotation; the printed size is fixed in mm.
+- `ApiError` keeps the error body's `details`.
 
 **Built in D6 (city blocks):**
 - Layer meta v3 (`blockCount`, `towerCount`; `routeWidthMm` in both modes), feature kinds `landmark`, `block`, `tower`.
