@@ -348,6 +348,8 @@ export interface ModelStats {
   waterAreaCount?: number;
   // From D7 on, set only when buildings were on: landmark models printed
   landmarkModelCount?: number;
+  // From pipeline 20 on: more than 1.5M triangles (the model shows a notice)
+  manyTriangles?: boolean;
 }
 
 /**
@@ -446,6 +448,7 @@ export const landmarkModelRejectReasons = [
   'empty',
   'notManifold',
   'tooManyTriangles',
+  'floatingParts',
 ] as const;
 
 export type LandmarkModelRejectReason = (typeof landmarkModelRejectReasons)[number];

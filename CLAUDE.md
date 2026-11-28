@@ -79,6 +79,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
 
+**Built for pipeline 20 (landmark shells, triangle limits):**
+- `GenerateSection` shows `generate.manyTriangles` when `stats.manyTriangles` is true (over 1.5M triangles; the model is still made).
+- `errorWording` maps `TOO_MANY_TRIANGLES` (over 2M, 422) to `error.tooManyTriangles`.
+- `landmarkModelRejectReasons` has `floatingParts` (`landmarkModels.reject.floatingParts`).
+
 **Built in D7.2 (landmark models print):**
 - Layer meta v4 (`modelCount`), feature kind `model` (with `model` print facts) and height source `model`; `ProjectView.landmarkModels`; `ModelStats.landmarkModelCount`.
 - `RouteMap` draws model footprints like the other buildings. `useBuildingLayer` reloads when `project.landmarkModels` changes.

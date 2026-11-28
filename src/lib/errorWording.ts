@@ -13,6 +13,7 @@ const wordingKeyByCode: Record<string, string> = {
   ROADS_UNAVAILABLE: 'error.roadsUnavailable',
   WATERWAYS_UNAVAILABLE: 'error.waterwaysUnavailable',
   TOO_MANY_COLORS: 'error.tooManyColors',
+  TOO_MANY_TRIANGLES: 'error.tooManyTriangles',
   LANDCOVER_UNAVAILABLE: 'error.landCoverUnavailable',
   MODEL_FAILED: 'error.modelFailed',
   INVALID_PAYLOAD: 'error.invalidInput',
