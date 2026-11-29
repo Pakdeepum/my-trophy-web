@@ -29,6 +29,15 @@ export const colorLimits = [4, 7] as const;
 export type ColorLimit = (typeof colorLimits)[number];
 
 /**
+ * Nozzle sizes (mm) a project can print with. The nozzle sets the narrowest
+ * buildings and landmark model parts (0.9 mm with 0.4, 0.5 mm with 0.2) and
+ * the landmark model size.
+ */
+export const nozzleSizesMm = [0.4, 0.2] as const;
+
+export type NozzleMm = (typeof nozzleSizesMm)[number];
+
+/**
  * Filament materials. A print uses one material.
  */
 export const filamentMaterials = ['pla', 'petg'] as const;
@@ -100,6 +109,7 @@ export interface ProjectChanges {
   route?: { widthMm?: number };
   buildings?: { enabled?: boolean; mode?: BuildingMode };
   roads?: { enabled?: boolean };
+  print?: { nozzleMm?: NozzleMm };
   colors?: {
     material?: FilamentMaterial;
     filaments?: Partial<SlotFilaments>;
@@ -141,6 +151,7 @@ export interface ProjectView {
   route: { widthMm: number };
   buildings: { enabled: boolean; mode: BuildingMode };
   roads: { enabled: boolean };
+  print: { nozzleMm: NozzleMm };
   colors: {
     material: FilamentMaterial;
     filaments: SlotFilaments;
@@ -235,9 +246,11 @@ export interface BuildingLayer {
   type: 'FeatureCollection';
   features: BuildingFeature[];
   meta: {
-    version: 4;
+    version: 5;
     layerId: string;
     mode: BuildingMode;
+    // The nozzle the layer was built for
+    nozzleMm: NozzleMm;
     fetchedAt: string | null;
     area: {
       centerLat: number;

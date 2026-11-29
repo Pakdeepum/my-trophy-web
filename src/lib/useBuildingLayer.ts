@@ -47,6 +47,7 @@ export function useBuildingLayer(project: ProjectView | null): {
         project.frame.shape,
         project.frame.sizeMm,
         project.buildings.mode,
+        project.print.nozzleMm,
         project.route.widthMm,
         project.buildings.mode === "landmarks" ? project.roads.enabled : "",
         JSON.stringify(project.landmarkModels ?? []),

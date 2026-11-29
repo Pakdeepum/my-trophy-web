@@ -26,7 +26,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 **Editor flow:**
 1. **Map:** show the route. The area auto-fits the route plus a padding % slider. Draw the frame outline GeoJSON returned by the backend. The backend is the single source of truth for the outline. While buildings are on, draw the printable OSM buildings from the backend.
 2. **Frame:** shape (pentagon, square, hexagon, circle, ellipse), size (100, 150, 200 mm) and route width (0.4–2.0 mm). Exaggeration: auto, or a manual value.
-3. **Buildings and roads:** on/off toggles, under the padding form.
+3. **Buildings and roads:** on/off toggles, the building mode and the nozzle (0.4 or 0.2 mm), under the padding form.
 4. **Colors:** material (PLA or PETG), one catalog filament per slot (`terrain`, `water`, `forest`, `green`, `urban`, `snow`, route, buildings, roads, base) and the color limit (4 or 7). The limit counts distinct filaments over the whole print; the base does not count.
 5. **Generate:** call the API, then load each STL part in the preview and color it with the color stored in the model. The terrain piece sits in the model's base tray (`base.stl`) shown in the base color (preview only; the printed base has no color).
 6. **Download:** 3MF, or the STL ZIP.
@@ -78,6 +78,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `ProjectEditor` loads the catalog with `GetFilaments()` (`GET /api/filaments`) together with the project and the route.
 - `GenerateSection` shows each part in its stored color with all member names (for example "Green + Urban"), the road count, a notice when roads were on but none printed, and the ESA WorldCover (always: every model reads it) and OSM roads attributions.
 - Color regions and roads show in the 3D preview only, not on the map.
+
+**Built for nozzle profiles:**
+- `ProjectView.print.nozzleMm` and `ProjectChanges.print` (`nozzleSizesMm`: 0.4, 0.2); layer meta v5 has `nozzleMm`.
+- `BuildingsForm` has a nozzle radio (`buildings.nozzle`, `buildings.nozzle.04`, `buildings.nozzle.02`, hint `buildings.nozzleHint`); Apply sends `{ buildings: { enabled, mode }, print: { nozzleMm } }`. The nozzle changes only the buildings and landmark models.
+- `useBuildingLayer` reloads when the nozzle changes (the layer depends on it).
 
 **Built for pipeline 20 (landmark shells, triangle limits):**
 - `GenerateSection` shows `generate.manyTriangles` when `stats.manyTriangles` is true (over 1.5M triangles; the model is still made).
