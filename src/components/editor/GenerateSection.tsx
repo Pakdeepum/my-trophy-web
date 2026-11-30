@@ -6,7 +6,13 @@ import { ErrorNotice } from '@/components/common/ErrorNotice';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
 import { GenerationChecklist } from '@/components/editor/GenerationChecklist';
 import { useWording } from '@/components/wording/WordingProvider';
-import { GenerateModel, GetGenerationProgress, GetModelFileUrl, ListModels } from '@/lib/apiClient';
+import {
+  GenerateModel,
+  GetGenerationProgress,
+  GetModelFileUrl,
+  GetPlateFileUrl,
+  ListModels,
+} from '@/lib/apiClient';
 import { GetErrorWordingKey } from '@/lib/errorWording';
 import { FormatCount, FormatDateTime, FormatDecimal } from '@/lib/format';
 import { PartColor } from '@/lib/partColors';
@@ -198,6 +204,17 @@ export function GenerateSection({
 
   // From nameplate N5 on: the model 3MF has no base, the base has its own 3MF
   const hasSeparateBase = model !== null && hasBundles && HasFile(model, 'base', '3mf');
+
+  // The nameplate shows on the rim when the saved text fits and the model has
+  // the project's shape and size (the plate files follow the project's frame)
+  const showPlate =
+    model !== null &&
+    model.base !== undefined &&
+    HasFile(model, 'base', 'stl') &&
+    project.plateFits &&
+    project.plate.lines.some((line) => line.trim() !== '') &&
+    model.stats.shape === project.frame.shape &&
+    model.stats.sizeMm === project.frame.sizeMm;
 
   return (
     <section className="flex flex-col gap-4">
@@ -455,6 +472,17 @@ export function GenerateSection({
                   : undefined
               }
               baseColor={project.palette.base.hex}
+              plate={
+                showPlate && model.base
+                  ? {
+                      boardUrl: GetPlateFileUrl(project.id, 'plate-board.stl', project.updatedAt),
+                      textUrl: GetPlateFileUrl(project.id, 'plate-text.stl', project.updatedAt),
+                      boardColor: project.palette.plate.hex,
+                      textColor: project.palette.plateText.hex,
+                      rimTopMm: model.base.heightMm,
+                    }
+                  : undefined
+              }
               sizeMm={model.stats.sizeMm}
               shape={model.stats.shape ?? 'square'}
             />

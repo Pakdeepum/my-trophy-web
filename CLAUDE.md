@@ -90,6 +90,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `GenerateSection`: a model with `base.3mf` gets 5 links (`generate.downloadBody3mf` model.3mf, `generate.downloadBodyStl` piece.stl, `generate.downloadBase3mf` base.3mf, `generate.downloadZip` parts.zip, `generate.downloadGlb` scene.glb) and `generate.downloadHint`. Older models keep "Download 3MF" and the ZIP (before P4 the body STL).
 - `PlateForm`: below Apply, `plate.download3mf` and `plate.downloadStl` with `plate.downloadHint`, shown while the saved text has something and `plateFits`. They follow the saved text, not the draft, and need no model.
 
+**Built for the nameplate (N6, preview):**
+- `ModelPreview` takes `plate` (`PreviewPlate`: the plate and letter STL URLs, their colors, `rimTopMm`). It loads in its own effect, so a text change does not reload the terrain parts; the plate group sits at `rimTopMm − pocketFloorMm` (the terrain bottom is z = 0). A failed load shows an `ErrorNotice` under the canvas, the rest of the preview stays.
+- `GenerateSection` passes it when the model has its base, the saved text has something and `plateFits`, and the model's shape and size equal the project's (the plate files follow the project's frame). URLs: `GetPlateFileUrl(projectId, 'plate-board.stl' | 'plate-text.stl', project.updatedAt)`; the `?v=` query changes after a save, so the new text loads.
+
 **Built for nozzle profiles:**
 - `ProjectView.print.nozzleMm` and `ProjectChanges.print` (`nozzleSizesMm`: 0.4, 0.2); layer meta v5 has `nozzleMm`.
 - `BuildingsForm` has a nozzle radio (`buildings.nozzle`, `buildings.nozzle.04`, `buildings.nozzle.02`, hint `buildings.nozzleHint`); Apply sends `{ buildings: { enabled, mode }, print: { nozzleMm } }`. The nozzle changes only the buildings and landmark models.

@@ -211,13 +211,18 @@ export function GetModelFileUrl(
 }
 
 /**
- * Download URL of a nameplate file of a project's current text.
+ * Download URL of a nameplate file of a project's current text. `version`
+ * (the project's `updatedAt`) changes the URL after a save, so the preview
+ * loads the new text; the gateway ignores it.
  */
 export function GetPlateFileUrl(
   projectId: string,
   fileName: PlateFileName,
+  version?: string,
 ): string {
-  return `${apiBaseUrl}/projects/${encodeURIComponent(projectId)}/plate/${fileName}`;
+  const url = `${apiBaseUrl}/projects/${encodeURIComponent(projectId)}/plate/${fileName}`;
+
+  return version ? `${url}?v=${encodeURIComponent(version)}` : url;
 }
 
 /**
