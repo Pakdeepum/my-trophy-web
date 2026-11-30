@@ -30,7 +30,7 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 4. **Nameplate:** the text lines of the separate nameplate (1 at 100 mm, 2 at 150 and 200 mm), each with a counter against the backend limit.
 5. **Colors:** material (PLA or PETG), one catalog filament per slot (`terrain`, `water`, `forest`, `green`, `urban`, `snow`, route, buildings, roads, base, plate, plateText) and the color limit (4 or 7). The limit counts distinct filaments over the whole print; the base and the nameplate do not count.
 6. **Generate:** call the API, then load each STL part in the preview and color it with the color stored in the model. The terrain piece sits in the model's base tray (`base.stl`) shown in the base color (preview only; the printed base has no color).
-7. **Download:** 3MF, or the STL ZIP.
+7. **Download:** models from nameplate N5 on: piece 3MF (no base), piece STL (all parts), base 3MF, STL ZIP (with the nameplate STLs) and GLB for Blender; older models: 3MF and STL ZIP. The nameplate 3MF and STL are in the nameplate section.
 
 ## Components
 
@@ -84,6 +84,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `ProjectView.plate.lines`, `plateLimits` (one entry per line of the shape and size) and `plateFits`; `ProjectChanges.plate.lines`; `colorSlots` has `plate` and `plateText`; `plateCharacters` and `projectSettingLimits.maxPlateLines` / `maxPlateLineChars` (copies of the backend).
 - `src/components/forms/PlateForm.tsx` (editor section `editor.section.plate`, after the frame): one input per line of the size, a `length / limit` counter per line (code points, like the backend), `plate.tooLong`, `plate.badCharacters` with the characters, `plate.lineNotOnSize` for a saved second line after a change to 100 mm, `plate.overLimit` while `plateFits` is false, the placement hint (`plate.placeEdge` or `plate.placeRing`) and `plate.hint`. Apply sends the lines without empty lines at the end; it is disabled while any line is over its limit or has a character the plate cannot print. Mounted with a `plate-${updatedAt}` key.
 - `ColorForm` labels the two slots `colors.plate` and `colors.plateText`. `errorWording` maps `INVALID_PLATE_TEXT` to `error.invalidPlateText`.
+
+**Built for the nameplate (N5, downloads):**
+- `ModelFileRole` adds `piece` and `scene`, `ModelFileFormat` adds `glb`, `ModelPart.name`, `PlateFileName`; `GetPlateFileUrl(projectId, fileName)` (`/projects/:id/plate/:fileName`).
+- `GenerateSection`: a model with `base.3mf` gets 5 links (`generate.downloadBody3mf` model.3mf, `generate.downloadBodyStl` piece.stl, `generate.downloadBase3mf` base.3mf, `generate.downloadZip` parts.zip, `generate.downloadGlb` scene.glb) and `generate.downloadHint`. Older models keep "Download 3MF" and the ZIP (before P4 the body STL).
+- `PlateForm`: below Apply, `plate.download3mf` and `plate.downloadStl` with `plate.downloadHint`, shown while the saved text has something and `plateFits`. They follow the saved text, not the draft, and need no model.
 
 **Built for nozzle profiles:**
 - `ProjectView.print.nozzleMm` and `ProjectChanges.print` (`nozzleSizesMm`: 0.4, 0.2); layer meta v5 has `nozzleMm`.

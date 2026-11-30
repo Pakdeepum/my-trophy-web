@@ -328,18 +328,39 @@ export type ModelPartRole =
  * Part roles plus the base tray (`base.stl`, from P6 on) and the bundles:
  * `model` (3MF) and `parts` (STL ZIP).
  */
-export type ModelFileRole = ModelPartRole | 'base' | 'model' | 'parts';
+/**
+ * Model file roles: the parts, the base (`base.stl`, `base.3mf` from
+ * nameplate N5 on), the model 3MF, the STL ZIP, the piece STL (every part in
+ * one STL, N5) and the scene GLB (built at download, N5).
+ */
+export type ModelFileRole =
+  | ModelPartRole
+  | 'base'
+  | 'model'
+  | 'parts'
+  | 'piece'
+  | 'scene';
 
-export type ModelFileFormat = 'stl' | '3mf' | 'zip';
+export type ModelFileFormat = 'stl' | '3mf' | 'zip' | 'glb';
+
+/**
+ * Nameplate files of a project (`GET /projects/:id/plate/:fileName`).
+ */
+export type PlateFileName =
+  | 'plate.3mf'
+  | 'plate.stl'
+  | 'plate-board.stl'
+  | 'plate-text.stl';
 
 /**
  * One printable part of a model (one filament). Its STL is `<role>.stl`.
  * `members` (from P5.3 on) lists every role printed in this part; `role` is
- * the first of them.
+ * the first of them. `name` (from nameplate N5 on) is its 3MF part name.
  */
 export interface ModelPart {
   role: ModelPartRole;
   members?: ModelPartRole[];
+  name?: string;
   color: string;
   triangleCount: number;
   volumeMm3: number;

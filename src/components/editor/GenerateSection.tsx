@@ -71,8 +71,11 @@ function HasFile(model: ModelRecord, role: string, format: string): boolean {
 }
 
 /**
- * Generate a model, show the latest one in 3D, and offer the downloads:
- * 3MF and STL ZIP (models from before P4 only have the body STL).
+ * Generate a model, show the latest one in 3D, and offer the downloads.
+ * Models from nameplate N5 on: piece 3MF (no base), piece STL (all parts in
+ * one file), base 3MF, STL ZIP (with the nameplate STLs when the project has
+ * text that fits) and the GLB scene for Blender. Older models: 3MF (with the
+ * base) and STL ZIP; models from before P4 only have the body STL.
  * Parts show the colors stored in the model; a part printed with one
  * filament for several roles is named after all of them ("Water + Route").
  * Older models are kept; a hint shows when settings changed after the model.
@@ -192,6 +195,9 @@ export function GenerateSection({
   const manyTriangles = model?.stats.manyTriangles === true;
   const hasRoads = printedRoles.includes('roads');
   const hasBundles = model !== null && HasFile(model, 'model', '3mf') && HasFile(model, 'parts', 'zip');
+
+  // From nameplate N5 on: the model 3MF has no base, the base has its own 3MF
+  const hasSeparateBase = model !== null && hasBundles && HasFile(model, 'base', '3mf');
 
   return (
     <section className="flex flex-col gap-4">
@@ -362,7 +368,48 @@ export function GenerateSection({
             </div>
           </dl>
 
-          {hasBundles ? (
+          {hasSeparateBase ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={GetModelFileUrl(model.id, 'model', '3mf')}
+                  download
+                  className="rounded bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+                >
+                  {T('generate.downloadBody3mf')}
+                </a>
+                <a
+                  href={GetModelFileUrl(model.id, 'piece', 'stl')}
+                  download
+                  className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  {T('generate.downloadBodyStl')}
+                </a>
+                <a
+                  href={GetModelFileUrl(model.id, 'base', '3mf')}
+                  download
+                  className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  {T('generate.downloadBase3mf')}
+                </a>
+                <a
+                  href={GetModelFileUrl(model.id, 'parts', 'zip')}
+                  download
+                  className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  {T('generate.downloadZip')}
+                </a>
+                <a
+                  href={GetModelFileUrl(model.id, 'scene', 'glb')}
+                  download
+                  className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                >
+                  {T('generate.downloadGlb')}
+                </a>
+              </div>
+              <p className="text-sm text-zinc-500">{T('generate.downloadHint')}</p>
+            </div>
+          ) : hasBundles ? (
             <div className="flex flex-wrap gap-3">
               <a
                 href={GetModelFileUrl(model.id, 'model', '3mf')}

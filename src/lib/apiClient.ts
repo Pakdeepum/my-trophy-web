@@ -13,6 +13,7 @@ import {
   type NearbyBuildings,
   type PlaceSearchLanguage,
   type PlaceSearchResult,
+  type PlateFileName,
   type ProjectChanges,
   type ProjectView,
   type RouteFeature,
@@ -207,6 +208,16 @@ export function GetModelFileUrl(
   format: ModelFileFormat,
 ): string {
   return `${apiBaseUrl}/models/${encodeURIComponent(modelId)}/files/${role}.${format}`;
+}
+
+/**
+ * Download URL of a nameplate file of a project's current text.
+ */
+export function GetPlateFileUrl(
+  projectId: string,
+  fileName: PlateFileName,
+): string {
+  return `${apiBaseUrl}/projects/${encodeURIComponent(projectId)}/plate/${fileName}`;
 }
 
 /**

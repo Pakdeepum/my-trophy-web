@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useWording } from "@/components/wording/WordingProvider";
+import { GetPlateFileUrl } from "@/lib/apiClient";
 import {
   plateCharacters,
   projectSettingLimits,
@@ -39,6 +40,8 @@ function TrimEmptyEnd(lines: string[]): string[] {
  * (`project.plateLimits`). Text over a limit or with a character the plate
  * cannot print cannot be saved. Saved text that a shape or size change no
  * longer fits stays, marked until it is edited (`project.plateFits`).
+ * The plate files (3MF, STL) of the saved text can be downloaded while it
+ * has text that fits; they do not need a model.
  * Mount with `key={plate-${project.updatedAt}}` so the draft resets after a save.
  */
 export function PlateForm({
@@ -70,6 +73,9 @@ export function PlateForm({
   const invalid = rows.some((row) => row.tooLong || row.badCharacters.length > 0);
   const changed = JSON.stringify(TrimEmptyEnd(lines)) !== JSON.stringify(project.plate.lines);
   const ring = project.frame.shape === "circle" || project.frame.shape === "ellipse";
+
+  // The plate files follow the saved text, not the draft
+  const hasPlate = project.plateFits && project.plate.lines.some((line) => line.trim() !== "");
 
   /**
    * Change the draft text of one line.
@@ -128,6 +134,28 @@ export function PlateForm({
       >
         {saving ? T("settings.saving") : T("settings.apply")}
       </button>
+
+      {hasPlate && (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-3">
+            <a
+              href={GetPlateFileUrl(project.id, "plate.3mf")}
+              download
+              className="rounded bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            >
+              {T("plate.download3mf")}
+            </a>
+            <a
+              href={GetPlateFileUrl(project.id, "plate.stl")}
+              download
+              className="rounded border border-zinc-400 px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              {T("plate.downloadStl")}
+            </a>
+          </div>
+          <p className="text-sm text-zinc-500">{T("plate.downloadHint")}</p>
+        </div>
+      )}
     </form>
   );
 }
