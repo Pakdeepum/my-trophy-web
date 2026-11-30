@@ -42,6 +42,14 @@ function SlotLabelKey(slot: ColorSlot): string {
     return "colors.baseFilament";
   }
 
+  if (slot === "plate") {
+    return "colors.plate";
+  }
+
+  if (slot === "plateText") {
+    return "colors.plateText";
+  }
+
   return `colors.type.${slot}`;
 }
 
@@ -76,7 +84,7 @@ function SlotOptions(
 
 /**
  * Material, one catalog filament per color slot (six terrain types, route,
- * buildings, roads, base) and the color limit (4 or 7). Shows the print filaments in
+ * buildings, roads, base, nameplate and its letters) and the color limit (4 or 7). Shows the print filaments in
  * use; slots that share a filament print as one part. A change that goes over
  * the limit cannot be saved. While the material is being changed, the slots
  * are locked and Apply sends only the material and the limit; the backend

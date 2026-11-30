@@ -11,6 +11,7 @@ import { BuildingsForm } from "@/components/forms/BuildingsForm";
 import { RoadsForm } from "@/components/forms/RoadsForm";
 import { ColorForm } from "@/components/forms/ColorForm";
 import { FrameForm } from "@/components/forms/FrameForm";
+import { PlateForm } from "@/components/forms/PlateForm";
 import { BuildingsStatus } from "@/components/map/BuildingsStatus";
 import { useWording } from "@/components/wording/WordingProvider";
 import {
@@ -39,7 +40,8 @@ type EditorState =
 
 /**
  * Project editor: summary, map with frame outline, padding and buildings,
- * frame and exaggeration settings, colors, then generate and download.
+ * frame and exaggeration settings, nameplate text, colors, then generate and
+ * download.
  */
 export function ProjectEditor({ projectId }: { projectId: string }) {
   const { T, language } = useWording();
@@ -203,6 +205,16 @@ export function ProjectEditor({ projectId }: { projectId: string }) {
         <h2 className="text-lg font-semibold">{T("editor.section.frame")}</h2>
         <FrameForm
           key={project.updatedAt}
+          project={project}
+          saving={savingSettings}
+          onSave={HandleSaveSettings}
+        />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{T("editor.section.plate")}</h2>
+        <PlateForm
+          key={`plate-${project.updatedAt}`}
           project={project}
           saving={savingSettings}
           onSave={HandleSaveSettings}

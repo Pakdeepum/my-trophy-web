@@ -46,9 +46,18 @@ export type FilamentMaterial = (typeof filamentMaterials)[number];
 
 /**
  * Color slots of a project: the six terrain types, the route, the buildings,
- * the roads and the base (printed separately, never counted).
+ * the roads, the base, and the nameplate and its letters (the base and the
+ * nameplate are printed separately, never counted).
  */
-export const colorSlots = [...terrainTypes, 'route', 'buildings', 'roads', 'base'] as const;
+export const colorSlots = [
+  ...terrainTypes,
+  'route',
+  'buildings',
+  'roads',
+  'base',
+  'plate',
+  'plateText',
+] as const;
 
 export type ColorSlot = (typeof colorSlots)[number];
 
@@ -82,7 +91,16 @@ export const projectSettingLimits = {
   minRouteWidthMm: 0.4,
   maxRouteWidthMm: 2,
   routeWidthStepMm: 0.1,
+  maxPlateLines: 2,
+  maxPlateLineChars: 200,
 } as const;
+
+/**
+ * Every character the nameplate can print (same as the backend
+ * `plateCharacters`): English letters, digits, the space and a few symbols.
+ */
+export const plateCharacters =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:-/&'!()#";
 
 /**
  * Frame cut outline on the map (GeoJSON Polygon Feature).
@@ -115,6 +133,7 @@ export interface ProjectChanges {
     filaments?: Partial<SlotFilaments>;
     maxColors?: ColorLimit;
   };
+  plate?: { lines?: string[] };
 }
 
 export type GpxSource = 'track' | 'route';
@@ -157,6 +176,8 @@ export interface ProjectView {
     filaments: SlotFilaments;
     maxColors: ColorLimit;
   };
+  // Nameplate text, one entry per line (line 1 next to the terrain); none means no plate
+  plate: { lines: string[] };
   createdAt: string;
   updatedAt: string;
   // Catalog filament of each slot, and the hash a model of these settings gets
@@ -172,6 +193,10 @@ export interface ProjectView {
   frameOutline: FrameOutlineFeature;
   // Landmark models whose point lies in the outline's bbox (print fields only)
   landmarkModels: LandmarkModelRef[];
+  // Most characters per nameplate line for this shape and size (one entry per line),
+  // and whether the saved text still fits them
+  plateLimits: number[];
+  plateFits: boolean;
 }
 
 /**
