@@ -191,6 +191,9 @@ export function GenerateSection({
 
   // A model is outdated when its settings hash differs from the project's current one
   const outdated = model !== null && model.configHash !== project.configHash;
+
+  // The files of an expired model were removed: no preview or downloads
+  const expired = model?.status === 'expired';
   const parts = model ? ModelParts(model, project.palette) : [];
   const printedRoles = parts.flatMap((part) => part.members);
   const routeMissing = model?.parts !== undefined && !printedRoles.includes('route');
@@ -254,6 +257,12 @@ export function GenerateSection({
 
       {model && (
         <div className="flex flex-col gap-4">
+          {expired && (
+            <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+              {T('generate.expired')}
+            </p>
+          )}
+
           {outdated && (
             <p className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
               {T('generate.outdated')}
@@ -385,7 +394,7 @@ export function GenerateSection({
             </div>
           </dl>
 
-          {hasSeparateBase ? (
+          {expired ? null : hasSeparateBase ? (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap gap-3">
                 <a
@@ -453,40 +462,42 @@ export function GenerateSection({
             </a>
           )}
 
-          <div className="flex flex-col gap-2">
-            <h3 className="font-medium">{T('preview.title')}</h3>
-            <p className="text-sm text-zinc-500">{T('preview.hint')}</p>
-            <ModelPreview
-              key={model.id}
-              parts={parts.map((part) => ({
-                role: part.role,
-                url: GetModelFileUrl(model.id, part.role, 'stl'),
-                color: part.color,
-              }))}
-              base={
-                model.base && HasFile(model, 'base', 'stl')
-                  ? {
-                      url: GetModelFileUrl(model.id, 'base', 'stl'),
-                      pocketFloorMm: model.base.pocketFloorMm,
-                    }
-                  : undefined
-              }
-              baseColor={project.palette.base.hex}
-              plate={
-                showPlate && model.base
-                  ? {
-                      boardUrl: GetPlateFileUrl(project.id, 'plate-board.stl', project.updatedAt),
-                      textUrl: GetPlateFileUrl(project.id, 'plate-text.stl', project.updatedAt),
-                      boardColor: project.palette.plate.hex,
-                      textColor: project.palette.plateText.hex,
-                      rimTopMm: model.base.heightMm,
-                    }
-                  : undefined
-              }
-              sizeMm={model.stats.sizeMm}
-              shape={model.stats.shape ?? 'square'}
-            />
-          </div>
+          {!expired && (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-medium">{T('preview.title')}</h3>
+              <p className="text-sm text-zinc-500">{T('preview.hint')}</p>
+              <ModelPreview
+                key={model.id}
+                parts={parts.map((part) => ({
+                  role: part.role,
+                  url: GetModelFileUrl(model.id, part.role, 'stl'),
+                  color: part.color,
+                }))}
+                base={
+                  model.base && HasFile(model, 'base', 'stl')
+                    ? {
+                        url: GetModelFileUrl(model.id, 'base', 'stl'),
+                        pocketFloorMm: model.base.pocketFloorMm,
+                      }
+                    : undefined
+                }
+                baseColor={project.palette.base.hex}
+                plate={
+                  showPlate && model.base
+                    ? {
+                        boardUrl: GetPlateFileUrl(project.id, 'plate-board.stl', project.updatedAt),
+                        textUrl: GetPlateFileUrl(project.id, 'plate-text.stl', project.updatedAt),
+                        boardColor: project.palette.plate.hex,
+                        textColor: project.palette.plateText.hex,
+                        rimTopMm: model.base.heightMm,
+                      }
+                    : undefined
+                }
+                sizeMm={model.stats.sizeMm}
+                shape={model.stats.shape ?? 'square'}
+              />
+            </div>
+          )}
         </div>
       )}
 

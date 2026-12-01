@@ -133,6 +133,11 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `BuildingsStatus` shows the landmark count in landmarks mode, and `buildings.fameTagsOnly` when the layer's `fame` is `tagsOnly`.
 - `printColors.ts` reads only `buildings.enabled` (like the backend copy).
 
+**Built for the R2 move (step 5c):**
+- `ModelFile.fileId`; `ModelFile.path` is now an R2 key (the UI still downloads through `GetModelFileUrl`). `ModelRecord.status` may be `expired` (the files were removed).
+- `GenerateSection`: an `expired` model shows `generate.expired` and hides the downloads and the preview (the stats stay).
+- `errorWording` maps `MODEL_EXPIRED` (410) to `error.modelExpired`.
+
 **Built for the generation checklist:**
 - `src/components/editor/GenerationChecklist.tsx`: one row per step the backend sends (`generate.step.<name>`), with an icon per status (empty circle, spinner, check, cross) and `generate.stepStatus.<status>` as its `aria-label`.
 - `GenerateSection.HandleGenerate` polls `GetGenerationProgress` (`GET /api/projects/:id/models/progress`) every 1 s while `GenerateModel` is pending. Answers after the request settled and poll errors are ignored. The interval is cleared when the request settles and on unmount (ref + effect cleanup). On failure the checklist is hidden and the error notice shows.

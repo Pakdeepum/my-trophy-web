@@ -367,12 +367,14 @@ export interface ModelPart {
 }
 
 /**
- * One generated model file.
+ * One generated model file: `path` is its R2 key, `fileId` its registered
+ * file (the UI downloads through the gateway URL, not these).
  */
 export interface ModelFile {
   role: ModelFileRole;
   format: ModelFileFormat;
   path: string;
+  fileId: string;
   bytes: number;
 }
 
@@ -445,7 +447,8 @@ export interface ModelRecord {
   base?: ModelBase;
   triangleCount: number;
   stats: ModelStats;
-  status: 'ready' | 'failed';
+  // `expired`: the files were removed; downloads answer 410 MODEL_EXPIRED
+  status: 'ready' | 'failed' | 'expired';
   error?: string;
   createdAt: string;
 }

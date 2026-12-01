@@ -17,6 +17,7 @@ const wordingKeyByCode: Record<string, string> = {
   TOO_MANY_TRIANGLES: 'error.tooManyTriangles',
   LANDCOVER_UNAVAILABLE: 'error.landCoverUnavailable',
   MODEL_FAILED: 'error.modelFailed',
+  MODEL_EXPIRED: 'error.modelExpired',
   INVALID_PAYLOAD: 'error.invalidInput',
 };
 
