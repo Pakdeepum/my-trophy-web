@@ -94,6 +94,10 @@ Next.js web app for MyTrophy. Read the root `../CLAUDE.md` first for product dec
 - `ModelPreview` takes `plate` (`PreviewPlate`: the plate and letter STL URLs, their colors, `rimTopMm`). It loads in its own effect, so a text change does not reload the terrain parts; the plate group sits at `rimTopMm − pocketFloorMm` (the terrain bottom is z = 0). A failed load shows an `ErrorNotice` under the canvas, the rest of the preview stays.
 - `GenerateSection` passes it when the model has its base, the saved text has something and `plateFits`, and the model's shape and size equal the project's (the plate files follow the project's frame). URLs: `GetPlateFileUrl(projectId, 'plate-board.stl' | 'plate-text.stl', project.updatedAt)`; the `?v=` query changes after a save, so the new text loads.
 
+**Built for landmark models on a point:**
+- `LandmarkModelForm` has a radio "place the model on" a building or a point (`landmarkModels.pick.*`). In point mode `BuildingPickerMap` (`pickMode`) takes a click anywhere as the point and draws it as a dot; the buildings stay as a guide. After a place search with coordinates, `landmarkModels.usePlacePoint` sets the point from Wikidata. Save sends an empty `osmId` (null); a record with `osmId` null opens in point mode.
+- `LandmarkModelManager` shows the point (lat, lon) instead of the building id. `osmId` is `string | null` in `LandmarkModelRecord`, `LandmarkModelFields` and `LandmarkModelRef`.
+
 **Built for nozzle profiles:**
 - `ProjectView.print.nozzleMm` and `ProjectChanges.print` (`nozzleSizesMm`: 0.4, 0.2); layer meta v5 has `nozzleMm`.
 - `BuildingsForm` has a nozzle radio (`buildings.nozzle`, `buildings.nozzle.04`, `buildings.nozzle.02`, hint `buildings.nozzleHint`); Apply sends `{ buildings: { enabled, mode }, print: { nozzleMm } }`. The nozzle changes only the buildings and landmark models.

@@ -146,7 +146,9 @@ export function LandmarkModelManager() {
                 </span>
                 <span className="flex flex-wrap gap-4 text-sm text-zinc-500">
                   <span>
-                    {T("landmarkModels.list.building")} {record.osmId}
+                    {record.osmId
+                      ? `${T("landmarkModels.list.building")} ${record.osmId}`
+                      : `${T("landmarkModels.list.point")} ${record.point[1].toFixed(6)}, ${record.point[0].toFixed(6)}`}
                   </span>
                   <span>
                     {T("landmarkModels.list.rotation")} {record.rotationDeg}°

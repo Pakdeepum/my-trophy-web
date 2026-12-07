@@ -24,7 +24,7 @@ import {
   type NearbyBuildings,
   type PlaceSearchResult,
 } from "@/types/api";
-import { BuildingPickerMap, type FlyTarget } from "./BuildingPickerMap";
+import { BuildingPickerMap, type FlyTarget, type LandmarkPickMode } from "./BuildingPickerMap";
 import { PlaceSearch } from "./PlaceSearch";
 import { StlPreview } from "./StlPreview";
 
@@ -82,10 +82,18 @@ function SaveErrorKey(error: unknown): string {
 }
 
 /**
+ * Format a [lon, lat] point as "lat, lon" with 6 decimals (about 10 cm).
+ */
+function FormatPoint(point: LonLat): string {
+  return `${point[1].toFixed(6)}, ${point[0].toFixed(6)}`;
+}
+
+/**
  * Create or edit a landmark model: name, STL file (with a 3D preview), the
- * place search, the map to pick the building, the rotation (with the model
- * outline drawn over the building) and the QID. Mount it with a `key` per
- * record so its state resets.
+ * place search, the map to pick the building or a point (a monument that is
+ * not in the building data; the coordinates of the found place can be used
+ * too), the rotation (with the model outline drawn over the pick) and the
+ * QID. Mount it with a `key` per record so its state resets.
  */
 export function LandmarkModelForm({
   record,
@@ -99,8 +107,14 @@ export function LandmarkModelForm({
   const { T, language } = useWording();
   const [name, setName] = useState(record?.name ?? "");
   const [wikidata, setWikidata] = useState(record?.wikidata ?? "");
+  const onPoint = record !== null && record.osmId === null;
+  const [pickMode, setPickMode] = useState<LandmarkPickMode>(onPoint ? "point" : "building");
   const [osmId, setOsmId] = useState(record?.osmId ?? "");
-  const [point, setPoint] = useState<LonLat | null>(record?.point ?? null);
+
+  // The center of the picked building, and the point picked in point mode
+  const [point, setPoint] = useState<LonLat | null>(onPoint ? null : (record?.point ?? null));
+  const [freePoint, setFreePoint] = useState<LonLat | null>(onPoint ? (record?.point ?? null) : null);
+  const [placePoint, setPlacePoint] = useState<LonLat | null>(null);
   const [rotationDeg, setRotationDeg] = useState(record?.rotationDeg ?? 0);
   const [picked, setPicked] = useState<{ id: string; file: File } | null>(null);
   const [fileErrorKey, setFileErrorKey] = useState<string | null>(null);
@@ -120,12 +134,15 @@ export function LandmarkModelForm({
       : null;
   const model = useStlModel(stlSource);
   const selected =
-    shownBuildings?.features.find((feature) => feature.properties.osmId === osmId) ?? null;
+    pickMode === "building"
+      ? (shownBuildings?.features.find((feature) => feature.properties.osmId === osmId) ?? null)
+      : null;
+  const modelPoint = pickMode === "building" ? point : freePoint;
   const outline =
-    model.status === "ready" && point
+    model.status === "ready" && modelPoint
       ? PlaceModelOutline(
           model.outline,
-          point,
+          modelPoint,
           rotationDeg,
           selected ? RingLongestSideMeters(selected.geometry.coordinates[0]) : null,
         )
@@ -186,10 +203,12 @@ export function LandmarkModelForm({
 
   /**
    * A place from the search: take its QID (and its label when there is no
-   * name yet), fly there and load the buildings around it.
+   * name yet), fly there and load the buildings around it. Its coordinates
+   * can then be used as the model's point.
    */
   function HandlePlace(result: PlaceSearchResult) {
     setWikidata(result.wikidata);
+    setPlacePoint(result.point);
 
     if (!name.trim()) {
       setName(result.label.slice(0, landmarkModelUpload.maxNameLength));
@@ -200,6 +219,16 @@ export function LandmarkModelForm({
 
       setFlyTarget((previous) => ({ key: (previous?.key ?? 0) + 1, point: target }));
       LoadBuildings(target);
+    }
+  }
+
+  /**
+   * Place the model on the coordinates of the found place (point mode).
+   */
+  function HandleUsePlacePoint() {
+    if (placePoint) {
+      setPickMode("point");
+      setFreePoint(placePoint);
     }
   }
 
@@ -244,8 +273,14 @@ export function LandmarkModelForm({
       return;
     }
 
-    if (!osmId || !point) {
+    if (pickMode === "building" && (!osmId || !point)) {
       setErrorKey("landmarkModels.form.needBuilding");
+
+      return;
+    }
+
+    if (pickMode === "point" && !freePoint) {
+      setErrorKey("landmarkModels.form.needPoint");
 
       return;
     }
@@ -253,8 +288,8 @@ export function LandmarkModelForm({
     const fields = {
       name: name.trim(),
       wikidata: wikidata.trim() || null,
-      osmId,
-      point,
+      osmId: pickMode === "building" ? osmId : null,
+      point: (pickMode === "building" ? point : freePoint) as LonLat,
       rotationDeg,
     };
 
@@ -325,16 +360,48 @@ export function LandmarkModelForm({
       )}
 
       <PlaceSearch OnPick={HandlePlace} />
+      {placePoint && (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <button
+            type="button"
+            onClick={HandleUsePlacePoint}
+            disabled={saving}
+            className="rounded border border-zinc-300 px-3 py-1 disabled:opacity-50 dark:border-zinc-700"
+          >
+            {T("landmarkModels.usePlacePoint")}
+          </button>
+          <span className="text-zinc-500">{FormatPoint(placePoint)}</span>
+        </div>
+      )}
+
+      <fieldset className="flex flex-col gap-1 text-sm" disabled={saving}>
+        <legend className="mb-1 font-medium">{T("landmarkModels.pick")}</legend>
+        {(["building", "point"] as const).map((option) => (
+          <label key={option} className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="landmark-pick-mode"
+              value={option}
+              checked={pickMode === option}
+              onChange={() => setPickMode(option)}
+            />
+            {T(`landmarkModels.pick.${option}`)}
+          </label>
+        ))}
+      </fieldset>
 
       <BuildingPickerMap
         initialPoint={record?.point ?? null}
         flyTarget={flyTarget}
         buildings={shownBuildings}
+        pickMode={pickMode}
         selectedOsmId={osmId || null}
+        pickedPoint={freePoint}
         outline={outline}
         loading={nearbyLoading}
         OnLoadHere={LoadBuildings}
         OnSelect={HandleSelect}
+        OnPickPoint={setFreePoint}
       />
       {nearbyErrorKey && (
         <ErrorNotice
@@ -343,25 +410,36 @@ export function LandmarkModelForm({
         />
       )}
 
-      <p className="text-sm">
-        <span className="font-medium">{T("landmarkModels.selected")}: </span>
-        {osmId ? (
-          <>
-            {selected?.properties.name ?? osmId}
-            {selected?.properties.name && (
-              <span className="text-zinc-500"> ({osmId})</span>
-            )}
-            {selected?.properties.placeName && (
-              <span className="text-zinc-500">
-                {" "}
-                · {T("landmarkModels.selected.place")} {selected.properties.placeName}
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="text-zinc-500">{T("landmarkModels.selected.none")}</span>
-        )}
-      </p>
+      {pickMode === "point" ? (
+        <p className="text-sm">
+          <span className="font-medium">{T("landmarkModels.selected.point")}: </span>
+          {freePoint ? (
+            FormatPoint(freePoint)
+          ) : (
+            <span className="text-zinc-500">{T("landmarkModels.selected.pointNone")}</span>
+          )}
+        </p>
+      ) : (
+        <p className="text-sm">
+          <span className="font-medium">{T("landmarkModels.selected")}: </span>
+          {osmId ? (
+            <>
+              {selected?.properties.name ?? osmId}
+              {selected?.properties.name && (
+                <span className="text-zinc-500"> ({osmId})</span>
+              )}
+              {selected?.properties.placeName && (
+                <span className="text-zinc-500">
+                  {" "}
+                  · {T("landmarkModels.selected.place")} {selected.properties.placeName}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-zinc-500">{T("landmarkModels.selected.none")}</span>
+          )}
+        </p>
+      )}
 
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{T("landmarkModels.form.rotation")}</span>

@@ -204,7 +204,8 @@ export interface ProjectView {
  */
 export interface LandmarkModelRef {
   id: string;
-  osmId: string;
+  // Null for a model placed on a point (no building)
+  osmId: string | null;
   wikidata: string | null;
   point: LonLat;
   rotationDeg: number;
@@ -528,16 +529,18 @@ export interface LandmarkModelFile {
 }
 
 /**
- * A user-uploaded 3D model that prints in place of one OSM building.
- * `point` is the center of that building when it was picked; `rotationDeg`
- * is whole degrees clockwise seen from above (at 0 the model's +Y axis faces
- * north). `wikidata` is the QID of the place, optional.
+ * A user-uploaded 3D model that prints in place of one OSM building, or on
+ * a point picked on the map (`osmId` null; a building under the point is
+ * replaced). `point` is the center of that building when it was picked, or
+ * the picked point; `rotationDeg` is whole degrees clockwise seen from above
+ * (at 0 the model's +Y axis faces north). `wikidata` is the QID of the
+ * place, optional.
  */
 export interface LandmarkModelRecord {
   id: string;
   name: string;
   wikidata: string | null;
-  osmId: string;
+  osmId: string | null;
   point: LonLat;
   rotationDeg: number;
   file: LandmarkModelFile;
@@ -551,7 +554,7 @@ export interface LandmarkModelRecord {
 export interface LandmarkModelFields {
   name: string;
   wikidata: string | null;
-  osmId: string;
+  osmId: string | null;
   point: LonLat;
   rotationDeg: number;
 }

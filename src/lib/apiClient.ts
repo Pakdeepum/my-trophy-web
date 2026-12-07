@@ -259,8 +259,9 @@ function LandmarkModelForm(
     form.append("wikidata", fields.wikidata ?? "");
   }
 
+  // Empty: the model stands on its point, not on a building
   if (fields.osmId !== undefined) {
-    form.append("osmId", fields.osmId);
+    form.append("osmId", fields.osmId ?? "");
   }
 
   if (fields.point !== undefined) {
